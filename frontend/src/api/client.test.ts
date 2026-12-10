@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiRequest, tokenStore } from './client';
+import { ApiError, apiRequest, onUnauthorized, tokenStore } from './client';
 
 const respond = (status: number, body?: unknown) =>
   vi.fn().mockResolvedValue(new Response(body === undefined ? null : JSON.stringify(body), { status }));
@@ -53,5 +53,28 @@ describe('apiRequest', () => {
     vi.stubGlobal('fetch', fetchMock);
     await apiRequest('/api/events/search', { query: { name: 'jazz', venue: '', category: undefined } });
     expect(fetchMock.mock.calls[0][0]).toBe('/api/events/search?name=jazz');
+  });
+});
+
+describe('session expiry', () => {
+  it('calls the unauthorized handler when a signed-in request gets 401', async () => {
+    const handler = vi.fn();
+    onUnauthorized(handler);
+    tokenStore.set('expired');
+    vi.stubGlobal('fetch', respond(401, { error: { code: 'UNAUTHORIZED', message: 'A valid bearer token is required' } }));
+
+    await apiRequest('/api/events').catch(() => {});
+
+    expect(handler).toHaveBeenCalledOnce();
+  });
+
+  it('does not call it for a failed login (no token yet)', async () => {
+    const handler = vi.fn();
+    onUnauthorized(handler);
+    vi.stubGlobal('fetch', respond(401, { error: { code: 'INVALID_CREDENTIALS', message: 'Email or password is incorrect' } }));
+
+    await apiRequest('/api/auth/login', { method: 'POST', body: {} }).catch(() => {});
+
+    expect(handler).not.toHaveBeenCalled();
   });
 });

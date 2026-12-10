@@ -64,3 +64,5 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
   return data as T;
 }
+
+export function onUnauthorized(_handler: () => void) {}
