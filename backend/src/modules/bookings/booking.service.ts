@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Clock } from '../../clock.js';
 import type { Db } from '../../db/pool.js';
 import { withTransaction } from '../../db/transaction.js';
-import { conflict } from '../../errors.js';
+import { conflict, forbidden, notFound } from '../../errors.js';
 import { validate } from '../../validation.js';
 import { eventNotFound } from '../events/event.service.js';
 import type { Booking, BookingRepository, BookingWithEvent } from './booking.repository.js';
@@ -52,6 +52,30 @@ export class BookingService {
 
       await this.bookings.changeSeats(tx, eventId, -tickets);
       return this.bookings.insert(tx, { userId, eventId, tickets, bookedAt: now });
+    });
+  }
+
+  /**
+   * Cancels a booking and returns its tickets to the event, in one transaction.
+   * The booking row is locked first, so if two cancel requests arrive together
+   * the second one sees status = 'cancelled' and is rejected.
+   */
+  async cancel(userId: number, bookingId: number): Promise<Booking> {
+    return withTransaction(this.db, async (tx) => {
+      const booking = await this.bookings.lockBooking(tx, bookingId);
+      if (!booking) throw notFound(`Booking ${bookingId} was not found`);
+      if (booking.userId !== userId) throw forbidden('You can only cancel your own bookings');
+      if (booking.status === 'cancelled') {
+        throw conflict('BOOKING_ALREADY_CANCELLED', 'This booking has already been cancelled');
+      }
+      const now = this.clock();
+      if (booking.eventStartsAt <= now) {
+        throw conflict('EVENT_ALREADY_STARTED', 'Bookings cannot be cancelled after the event has started');
+      }
+
+      const cancelled = await this.bookings.markCancelled(tx, bookingId, now);
+      await this.bookings.changeSeats(tx, booking.eventId, booking.tickets);
+      return cancelled;
     });
   }
 

@@ -126,4 +126,27 @@ export class BookingRepository {
       }),
     }));
   }
+
+  /** Locks the booking row (not the event) so concurrent cancels of it run one at a time. */
+  async lockBooking(tx: Queryable, bookingId: number): Promise<(Booking & { eventStartsAt: Date }) | null> {
+    const { rows } = await tx.query<BookingRow & { event_starts_at: Date }>(
+      `SELECT b.id, b.event_id, b.user_id, b.tickets, b.total_price, b.status, b.booked_at, b.cancelled_at,
+              e.starts_at AS event_starts_at
+       FROM bookings b JOIN events e ON e.id = b.event_id
+       WHERE b.id = $1
+       FOR UPDATE OF b`,
+      [bookingId],
+    );
+    const row = rows[0];
+    return row ? { ...toBooking(row), eventStartsAt: row.event_starts_at } : null;
+  }
+
+  async markCancelled(tx: Queryable, bookingId: number, at: Date): Promise<Booking> {
+    const { rows } = await tx.query<BookingRow>(
+      `UPDATE bookings SET status = 'cancelled', cancelled_at = $2 WHERE id = $1
+       RETURNING ${BOOKING_COLUMNS}`,
+      [bookingId, at],
+    );
+    return toBooking(rows[0]);
+  }
 }
