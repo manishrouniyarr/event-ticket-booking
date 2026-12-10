@@ -1,6 +1,6 @@
 import type { Db } from '../../db/pool.js';
 import { conflict } from '../../errors.js';
-import type { Category, CreateEventInput } from './event.schemas.js';
+import type { Category, CreateEventInput, SearchEventsQuery } from './event.schemas.js';
 
 export interface Event {
   id: number;
@@ -37,6 +37,9 @@ export const toEvent = (row: EventRow): Event => ({
   seatsAvailable: row.seats_available,
 });
 
+/** Escapes %, _ and \ so user text is matched literally inside ILIKE. */
+const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
 const UNIQUE_VIOLATION = '23505';
 
 /** Turns the database's unique-constraint error into a clear 409 for the client. */
@@ -54,6 +57,30 @@ export class EventRepository {
     const { rows } = await this.db.query<EventRow>(
       `SELECT ${EVENT_COLUMNS} FROM events WHERE starts_at > $1 ORDER BY starts_at, id`,
       [now],
+    );
+    return rows.map(toEvent);
+  }
+
+  /** Upcoming events matching every filter that was supplied (filters are ANDed). */
+  async search(query: SearchEventsQuery, now: Date): Promise<Event[]> {
+    const params: unknown[] = [now];
+    const where = ['starts_at > $1'];
+    const add = (sql: (placeholder: string) => string, value: unknown) => {
+      params.push(value);
+      where.push(sql(`$${params.length}`));
+    };
+
+    if (query.name) add((p) => `name ILIKE ${p}`, likePattern(query.name));
+    if (query.venue) add((p) => `venue ILIKE ${p}`, likePattern(query.venue));
+    if (query.category) add((p) => `category = ${p}`, query.category);
+    if (query.from) add((p) => `starts_at >= ${p}`, query.from);
+    if (query.to) add((p) => `starts_at <= ${p}`, query.to);
+    if (query.minPrice !== undefined) add((p) => `ticket_price >= ${p}`, query.minPrice);
+    if (query.maxPrice !== undefined) add((p) => `ticket_price <= ${p}`, query.maxPrice);
+
+    const { rows } = await this.db.query<EventRow>(
+      `SELECT ${EVENT_COLUMNS} FROM events WHERE ${where.join(' AND ')} ORDER BY starts_at, id`,
+      params,
     );
     return rows.map(toEvent);
   }

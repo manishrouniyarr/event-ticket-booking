@@ -11,6 +11,10 @@ export function eventRoutes(events: EventService, authenticate: RequestHandler) 
     res.json({ events: await events.listUpcoming() });
   });
 
+  router.get('/search', async (req, res) => {
+    res.json({ events: await events.search(req.query) });
+  });
+
   router.post('/', requireAdmin, async (req, res) => {
     res.status(201).json({ event: await events.create(req.body) });
   });
