@@ -1,4 +1,5 @@
 import type { Queryable } from '../../db/transaction.js';
+import { toEvent, type Event } from '../events/event.repository.js';
 
 export type BookingStatus = 'confirmed' | 'cancelled';
 
@@ -36,6 +37,10 @@ const toBooking = (row: BookingRow): Booking => ({
   bookedAt: row.booked_at.toISOString(),
   cancelledAt: row.cancelled_at?.toISOString() ?? null,
 });
+
+export interface BookingWithEvent extends Booking {
+  event: Event;
+}
 
 /** The event fields a booking needs, read with a row lock. */
 export interface LockedEvent {
@@ -82,5 +87,32 @@ export class BookingRepository {
       [booking.userId, booking.eventId, booking.tickets, booking.bookedAt],
     );
     return toBooking(rows[0]);
+  }
+
+  /** The user's bookings with their events, newest first. */
+  async listForUser(db: Queryable, userId: number): Promise<BookingWithEvent[]> {
+    const { rows } = await db.query<BookingRow & Record<string, never>>(
+      `SELECT b.id, b.event_id, b.user_id, b.tickets, b.total_price, b.status, b.booked_at, b.cancelled_at,
+              e.code AS e_code, e.name AS e_name, e.venue AS e_venue, e.category AS e_category,
+              e.starts_at AS e_starts_at, e.ticket_price AS e_ticket_price,
+              e.seats_available AS e_seats_available
+       FROM bookings b JOIN events e ON e.id = b.event_id
+       WHERE b.user_id = $1
+       ORDER BY b.booked_at DESC, b.id DESC`,
+      [userId],
+    );
+    return rows.map((row) => ({
+      ...toBooking(row),
+      event: toEvent({
+        id: row.event_id,
+        code: row.e_code,
+        name: row.e_name,
+        venue: row.e_venue,
+        category: row.e_category,
+        starts_at: row.e_starts_at,
+        ticket_price: row.e_ticket_price,
+        seats_available: row.e_seats_available,
+      }),
+    }));
   }
 }

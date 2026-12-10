@@ -12,5 +12,9 @@ export function bookingRoutes(bookings: BookingService, authenticate: RequestHan
     res.status(201).json({ booking });
   });
 
+  router.get('/bookings/me', authenticate, async (req, res) => {
+    res.json({ bookings: await bookings.listMine(currentUser(req).userId) });
+  });
+
   return router;
 }

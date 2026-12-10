@@ -5,13 +5,18 @@ import { withTransaction } from '../../db/transaction.js';
 import { conflict } from '../../errors.js';
 import { validate } from '../../validation.js';
 import { eventNotFound } from '../events/event.service.js';
-import type { Booking, BookingRepository } from './booking.repository.js';
+import type { Booking, BookingRepository, BookingWithEvent } from './booking.repository.js';
 
 const TICKETS_MESSAGE = 'tickets must be a whole number of at least 1';
 
 const bookSchema = z.object({
   tickets: z.number(TICKETS_MESSAGE).int(TICKETS_MESSAGE).min(1, TICKETS_MESSAGE),
 });
+
+export interface MyBooking extends BookingWithEvent {
+  /** True while the booking is confirmed and its event has not started. */
+  cancellable: boolean;
+}
 
 export class BookingService {
   constructor(
@@ -48,5 +53,14 @@ export class BookingService {
       await this.bookings.changeSeats(tx, eventId, -tickets);
       return this.bookings.insert(tx, { userId, eventId, tickets, bookedAt: now });
     });
+  }
+
+  async listMine(userId: number): Promise<MyBooking[]> {
+    const now = this.clock();
+    const bookings = await this.bookings.listForUser(this.db, userId);
+    return bookings.map((b) => ({
+      ...b,
+      cancellable: b.status === 'confirmed' && new Date(b.event.startsAt) > now,
+    }));
   }
 }
