@@ -24,7 +24,9 @@ export function Button({
       aria-busy={busy || undefined}
       className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${variants[variant]} ${className}`}
     >
-      {busy && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" />}
+      {busy && (
+        <span className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" />
+      )}
       {children}
     </button>
   );
@@ -39,7 +41,12 @@ interface FieldProps {
   error?: string;
 }
 
-export function TextField({ label, hint, error, ...props }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
+export function TextField({
+  label,
+  hint,
+  error,
+  ...props
+}: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
@@ -83,7 +90,10 @@ export function SelectField({
 export function Alert({ tone = 'danger', children }: { tone?: 'danger' | 'success'; children: ReactNode }) {
   const styles = tone === 'danger' ? 'bg-danger-soft text-danger' : 'bg-success-soft text-success';
   return (
-    <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-lg px-4 py-3 text-sm font-medium ${styles}`}>
+    <div
+      role={tone === 'danger' ? 'alert' : 'status'}
+      className={`rounded-lg px-4 py-3 text-sm font-medium ${styles}`}
+    >
       {children}
     </div>
   );

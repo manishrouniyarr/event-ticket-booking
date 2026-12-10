@@ -42,10 +42,12 @@
   --stub: 13rem;
   position: relative;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   background: var(--color-paper);
   border-radius: 14px;
-  box-shadow: 0 1px 0 rgb(29 43 83 / 0.06), 0 8px 24px -16px rgb(29 43 83 / 0.35);
+  box-shadow:
+    0 1px 0 rgb(29 43 83 / 0.06),
+    0 8px 24px -16px rgb(29 43 83 / 0.35);
 }
 .ticket-stub {
   border-top: 2px dashed var(--color-line);
@@ -69,7 +71,7 @@
 
 @media (min-width: 640px) {
   .ticket {
-    grid-template-columns: 1fr var(--stub);
+    grid-template-columns: minmax(0, 1fr) var(--stub);
   }
   .ticket-stub {
     border-top: 0;

@@ -47,11 +47,11 @@ export function TicketCard({ event, stub, children }: TicketCardProps) {
           <p className="mt-1 truncate text-sm text-muted" title={event.venue}>
             {event.venue}
           </p>
-          <p className="mt-2 text-sm text-ink-soft">
-            <time dateTime={event.startsAt}>
+          <p className="mt-2 flex flex-wrap items-baseline gap-x-3 text-sm text-ink-soft">
+            <time dateTime={event.startsAt} className="whitespace-nowrap">
               {formatDay(event.startsAt)}, {formatTime(event.startsAt)}
             </time>
-            <span className="ml-3 text-xs text-muted">#{event.code}</span>
+            <span className="text-xs text-muted">#{event.code}</span>
           </p>
         </div>
       </div>

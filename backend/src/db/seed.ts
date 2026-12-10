@@ -20,7 +20,15 @@ const at = (days: number, hour: number) => {
 
 const demoEvents = [
   ['SUNBURN-GOA', 'Sunburn Festival', 'Vagator Beach, Goa', 'concert', at(21, 16), 3499, 500],
-  ['JSCONF-BLR', 'JSConf India', 'Bangalore International Exhibition Centre', 'conference', at(14, 9), 6500, 300],
+  [
+    'JSCONF-BLR',
+    'JSConf India',
+    'Bangalore International Exhibition Centre',
+    'conference',
+    at(14, 9),
+    6500,
+    300,
+  ],
   ['IPL-FINAL', 'Cricket League Final', 'Narendra Modi Stadium, Ahmedabad', 'sports', at(35, 19), 2200, 1200],
   ['HAMLET-MUM', 'Hamlet (English)', 'Prithvi Theatre, Mumbai', 'theatre', at(6, 19), 800, 4],
   ['STANDUP-DEL', 'Stand-up Night', 'The Laugh Store, Delhi', 'comedy', at(3, 21), 599, 0],
@@ -32,7 +40,7 @@ await runMigrations(pool);
 
 const hash = await bcrypt.hash(adminPassword, 10);
 const admin = await pool.query(
-  `INSERT INTO users (name, email, password_hash, role) VALUES ('Admin', $1, $2, 'admin')
+  `INSERT INTO users (name, email, password_hash, role) VALUES ('Box Office', $1, $2, 'admin')
    ON CONFLICT (email) DO NOTHING RETURNING id`,
   [adminEmail, hash],
 );

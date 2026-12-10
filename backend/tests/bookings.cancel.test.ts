@@ -11,8 +11,7 @@ describe('POST /api/bookings/:id/cancel', () => {
   const seatsOf = async (id: number) =>
     (await db.query('SELECT seats_available FROM events WHERE id = $1', [id])).rows[0].seats_available;
 
-  const cancel = (id: number, token: string) =>
-    api().post(`/api/bookings/${id}/cancel`).set(bearer(token));
+  const cancel = (id: number, token: string) => api().post(`/api/bookings/${id}/cancel`).set(bearer(token));
 
   beforeEach(async () => {
     owner = await signUpUser(api);

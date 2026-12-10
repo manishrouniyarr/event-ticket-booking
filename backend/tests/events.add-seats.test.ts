@@ -4,13 +4,17 @@ import { bearer, insertEvent, signUpAdmin, signUpUser } from './fixtures.js';
 
 const { api, db } = setupTestApp();
 
-describe('POST /api/events/:id/add-seats', () => {  let adminToken: string;
+describe('POST /api/events/:id/add-seats', () => {
+  let adminToken: string;
   let eventId: number;
 
   const seatsOf = async (id: number) =>
     (await db.query('SELECT seats_available FROM events WHERE id = $1', [id])).rows[0].seats_available;
   const addSeats = (id: number, body: unknown, token = adminToken) =>
-    api().post(`/api/events/${id}/add-seats`).set(bearer(token)).send(body as object);
+    api()
+      .post(`/api/events/${id}/add-seats`)
+      .set(bearer(token))
+      .send(body as object);
 
   beforeEach(async () => {
     ({ token: adminToken } = await signUpAdmin(api, db));

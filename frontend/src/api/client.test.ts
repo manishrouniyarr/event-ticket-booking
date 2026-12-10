@@ -31,10 +31,17 @@ describe('apiRequest', () => {
   });
 
   it("throws an ApiError carrying the server's code and message", async () => {
-    vi.stubGlobal('fetch', respond(409, { error: { code: 'NOT_ENOUGH_SEATS', message: 'Only 2 seats are available' } }));
+    vi.stubGlobal(
+      'fetch',
+      respond(409, { error: { code: 'NOT_ENOUGH_SEATS', message: 'Only 2 seats are available' } }),
+    );
     const error = await apiRequest('/api/x').catch((e) => e);
     expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ status: 409, code: 'NOT_ENOUGH_SEATS', message: 'Only 2 seats are available' });
+    expect(error).toMatchObject({
+      status: 409,
+      code: 'NOT_ENOUGH_SEATS',
+      message: 'Only 2 seats are available',
+    });
   });
 
   it('returns undefined for 204 No Content', async () => {
@@ -61,7 +68,10 @@ describe('session expiry', () => {
     const handler = vi.fn();
     onUnauthorized(handler);
     tokenStore.set('expired');
-    vi.stubGlobal('fetch', respond(401, { error: { code: 'UNAUTHORIZED', message: 'A valid bearer token is required' } }));
+    vi.stubGlobal(
+      'fetch',
+      respond(401, { error: { code: 'UNAUTHORIZED', message: 'A valid bearer token is required' } }),
+    );
 
     await apiRequest('/api/events').catch(() => {});
 
@@ -71,7 +81,10 @@ describe('session expiry', () => {
   it('does not call it for a failed login (no token yet)', async () => {
     const handler = vi.fn();
     onUnauthorized(handler);
-    vi.stubGlobal('fetch', respond(401, { error: { code: 'INVALID_CREDENTIALS', message: 'Email or password is incorrect' } }));
+    vi.stubGlobal(
+      'fetch',
+      respond(401, { error: { code: 'INVALID_CREDENTIALS', message: 'Email or password is incorrect' } }),
+    );
 
     await apiRequest('/api/auth/login', { method: 'POST', body: {} }).catch(() => {});
 

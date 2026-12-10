@@ -64,7 +64,14 @@ export function LoginPage() {
       }
     >
       <form onSubmit={submit} className="space-y-4">
-        <TextField label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
         <TextField
           label="Password"
           type="password"
@@ -103,8 +110,21 @@ export function RegisterPage() {
       }
     >
       <form onSubmit={submit} className="space-y-4">
-        <TextField label="Full name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />
-        <TextField label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <TextField
+          label="Full name"
+          autoComplete="name"
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
         <TextField
           label="Password"
           type="password"

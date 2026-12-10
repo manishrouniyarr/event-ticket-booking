@@ -20,10 +20,10 @@ export async function signUpAdmin(api: Api, db: Db) {
   counter += 1;
   const email = `admin${counter}-${Date.now()}@example.com`;
   const hash = await bcrypt.hash('secret123', 4);
-  await db.query(
-    `INSERT INTO users (name, email, password_hash, role) VALUES ('Admin', $1, $2, 'admin')`,
-    [email, hash],
-  );
+  await db.query(`INSERT INTO users (name, email, password_hash, role) VALUES ('Admin', $1, $2, 'admin')`, [
+    email,
+    hash,
+  ]);
   const res = await api().post('/api/auth/login').send({ email, password: 'secret123' });
   return { token: res.body.token as string, user: res.body.user as { id: number } };
 }

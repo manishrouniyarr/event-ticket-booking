@@ -1,8 +1,25 @@
-const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
+const wholeRupees = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0,
+});
+const withPaise = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  minimumFractionDigits: 2,
+});
+const count = new Intl.NumberFormat('en-IN');
 
-export const formatPrice = (amount: number) => (amount === 0 ? 'Free' : currency.format(amount));
+/** ₹1,500 for whole amounts, ₹10.50 when there are paise, "Free" for zero. */
+export const formatPrice = (amount: number) =>
+  amount === 0 ? 'Free' : (Number.isInteger(amount) ? wholeRupees : withPaise).format(amount);
 
-const dayFmt = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const dayFmt = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
 const timeFmt = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' });
 const monthFmt = new Intl.DateTimeFormat('en-IN', { month: 'short' });
 
@@ -19,5 +36,5 @@ export function toLocalInput(iso: string) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export const seatsLabel = (n: number) => `${n} seat${n === 1 ? '' : 's'} left`;
+export const seatsLabel = (n: number) => `${count.format(n)} seat${n === 1 ? '' : 's'} left`;
 export const ticketsLabel = (n: number) => `${n} ticket${n === 1 ? '' : 's'}`;

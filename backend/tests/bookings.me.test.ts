@@ -33,7 +33,13 @@ describe('GET /api/bookings/me', () => {
       status: 'confirmed',
       userId: me.user.id,
       cancellable: true,
-      event: { id: second, code: 'SECOND', name: 'Second', venue: expect.any(String), startsAt: expect.any(String) },
+      event: {
+        id: second,
+        code: 'SECOND',
+        name: 'Second',
+        venue: expect.any(String),
+        startsAt: expect.any(String),
+      },
     });
     expect(res.body.bookings[1].event.name).toBe('First');
   });

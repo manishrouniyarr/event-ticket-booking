@@ -30,7 +30,11 @@ export function AdminPage() {
       <PageHeading title="Manage events">
         <Button onClick={() => setModal({ kind: 'create' })}>New event</Button>
       </PageHeading>
-      {notice && <div className="mb-6"><Alert tone="success">{notice}</Alert></div>}
+      {notice && (
+        <div className="mb-6">
+          <Alert tone="success">{notice}</Alert>
+        </div>
+      )}
       {error && <Alert>{error}</Alert>}
       {loading && !events && <Loading label="Loading events" />}
 
@@ -40,11 +44,21 @@ export function AdminPage() {
             <caption className="sr-only">Upcoming events</caption>
             <thead className="border-b border-line text-muted">
               <tr>
-                <th scope="col" className="px-5 py-3 font-medium">Event</th>
-                <th scope="col" className="px-5 py-3 font-medium">Starts</th>
-                <th scope="col" className="px-5 py-3 text-right font-medium">Price</th>
-                <th scope="col" className="px-5 py-3 text-right font-medium">Seats left</th>
-                <th scope="col" className="px-5 py-3"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Event
+                </th>
+                <th scope="col" className="px-5 py-3 font-medium">
+                  Starts
+                </th>
+                <th scope="col" className="px-5 py-3 text-right font-medium">
+                  Price
+                </th>
+                <th scope="col" className="px-5 py-3 text-right font-medium">
+                  Seats left
+                </th>
+                <th scope="col" className="px-5 py-3">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -66,15 +80,25 @@ export function AdminPage() {
                   </td>
                   <td className="px-5 py-4 text-ink-soft">{formatDateTime(e.startsAt)}</td>
                   <td className="px-5 py-4 text-right">{formatPrice(e.ticketPrice)}</td>
-                  <td className={`px-5 py-4 text-right font-semibold ${e.seatsAvailable === 0 ? 'text-danger' : ''}`}>
+                  <td
+                    className={`px-5 py-4 text-right font-semibold ${e.seatsAvailable === 0 ? 'text-danger' : ''}`}
+                  >
                     {e.seatsAvailable}
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex justify-end gap-1">
-                      <Button variant="quiet" onClick={() => setModal({ kind: 'edit', event: e })} aria-label={`Edit ${e.name}`}>
+                      <Button
+                        variant="quiet"
+                        onClick={() => setModal({ kind: 'edit', event: e })}
+                        aria-label={`Edit ${e.name}`}
+                      >
                         Edit
                       </Button>
-                      <Button variant="quiet" onClick={() => setModal({ kind: 'seats', event: e })} aria-label={`Add seats to ${e.name}`}>
+                      <Button
+                        variant="quiet"
+                        onClick={() => setModal({ kind: 'seats', event: e })}
+                        aria-label={`Add seats to ${e.name}`}
+                      >
                         Add seats
                       </Button>
                       <Button
@@ -98,11 +122,17 @@ export function AdminPage() {
         <EventFormDialog
           event={modal.kind === 'edit' ? modal.event : undefined}
           onClose={close}
-          onSaved={(saved) => done(modal.kind === 'edit' ? `Saved changes to ${saved.name}.` : `Created ${saved.name}.`)}
+          onSaved={(saved) =>
+            done(modal.kind === 'edit' ? `Saved changes to ${saved.name}.` : `Created ${saved.name}.`)
+          }
         />
       )}
       {modal?.kind === 'seats' && (
-        <AddSeatsDialog event={modal.event} onClose={close} onSaved={(e) => done(`${e.name} now has ${e.seatsAvailable} seats left.`)} />
+        <AddSeatsDialog
+          event={modal.event}
+          onClose={close}
+          onSaved={(e) => done(`${e.name} now has ${e.seatsAvailable} seats left.`)}
+        />
       )}
       {modal?.kind === 'delete' && (
         <ConfirmDialog
@@ -130,7 +160,15 @@ interface FormState {
   seatsAvailable: string;
 }
 
-function EventFormDialog({ event, onClose, onSaved }: { event?: EventItem; onClose: () => void; onSaved: (e: EventItem) => void }) {
+function EventFormDialog({
+  event,
+  onClose,
+  onSaved,
+}: {
+  event?: EventItem;
+  onClose: () => void;
+  onSaved: (e: EventItem) => void;
+}) {
   const editing = Boolean(event);
   const [form, setForm] = useState<FormState>({
     code: event?.code ?? '',
@@ -143,7 +181,8 @@ function EventFormDialog({ event, onClose, onSaved }: { event?: EventItem; onClo
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const set = (key: keyof FormState) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const set = (key: keyof FormState) => (e: { target: { value: string } }) =>
+    setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -176,7 +215,13 @@ function EventFormDialog({ event, onClose, onSaved }: { event?: EventItem; onClo
         <div className="sm:col-span-2">
           <TextField label="Event name" required value={form.name} onChange={set('name')} />
         </div>
-        <TextField label="Event code" required hint="Unique, e.g. SUNBURN-26" value={form.code} onChange={set('code')} />
+        <TextField
+          label="Event code"
+          required
+          hint="Unique, e.g. SUNBURN-26"
+          value={form.code}
+          onChange={set('code')}
+        />
         <SelectField label="Category" value={form.category} onChange={set('category')}>
           {CATEGORIES.map((c) => (
             <option key={c} value={c}>
@@ -187,16 +232,43 @@ function EventFormDialog({ event, onClose, onSaved }: { event?: EventItem; onClo
         <div className="sm:col-span-2">
           <TextField label="Venue" required value={form.venue} onChange={set('venue')} />
         </div>
-        <TextField label="Date and time" type="datetime-local" required value={form.startsAt} onChange={set('startsAt')} />
-        <TextField label="Ticket price (₹)" type="number" min={0} step="0.01" required value={form.ticketPrice} onChange={set('ticketPrice')} />
+        <TextField
+          label="Date and time"
+          type="datetime-local"
+          required
+          value={form.startsAt}
+          onChange={set('startsAt')}
+        />
+        <TextField
+          label="Ticket price (₹)"
+          type="number"
+          min={0}
+          step="0.01"
+          required
+          value={form.ticketPrice}
+          onChange={set('ticketPrice')}
+        />
         {editing ? (
           <p className="text-sm text-muted sm:col-span-2">
-            Seats left: <strong className="text-ink">{event?.seatsAvailable}</strong>. Use Add seats to release more.
+            Seats left: <strong className="text-ink">{event?.seatsAvailable}</strong>. Use Add seats to
+            release more.
           </p>
         ) : (
-          <TextField label="Seats" type="number" min={0} step={1} required value={form.seatsAvailable} onChange={set('seatsAvailable')} />
+          <TextField
+            label="Seats"
+            type="number"
+            min={0}
+            step={1}
+            required
+            value={form.seatsAvailable}
+            onChange={set('seatsAvailable')}
+          />
         )}
-        {error && <div className="sm:col-span-2"><Alert>{error}</Alert></div>}
+        {error && (
+          <div className="sm:col-span-2">
+            <Alert>{error}</Alert>
+          </div>
+        )}
         <div className="flex justify-end gap-3 sm:col-span-2">
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
@@ -210,7 +282,15 @@ function EventFormDialog({ event, onClose, onSaved }: { event?: EventItem; onClo
   );
 }
 
-function AddSeatsDialog({ event, onClose, onSaved }: { event: EventItem; onClose: () => void; onSaved: (e: EventItem) => void }) {
+function AddSeatsDialog({
+  event,
+  onClose,
+  onSaved,
+}: {
+  event: EventItem;
+  onClose: () => void;
+  onSaved: (e: EventItem) => void;
+}) {
   const [seats, setSeats] = useState('50');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -232,7 +312,15 @@ function AddSeatsDialog({ event, onClose, onSaved }: { event: EventItem; onClose
     <Dialog title={`Add seats to ${event.name}`} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
         <p className="text-sm text-muted">Currently {event.seatsAvailable} seats left.</p>
-        <TextField label="Seats to add" type="number" min={1} step={1} required value={seats} onChange={(e) => setSeats(e.target.value)} />
+        <TextField
+          label="Seats to add"
+          type="number"
+          min={1}
+          step={1}
+          required
+          value={seats}
+          onChange={(e) => setSeats(e.target.value)}
+        />
         {error && <Alert>{error}</Alert>}
         <div className="flex justify-end gap-3">
           <Button type="button" variant="secondary" onClick={onClose}>

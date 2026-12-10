@@ -27,10 +27,9 @@ export class UserRepository {
   constructor(private readonly db: Db) {}
 
   async findByEmail(email: string): Promise<UserWithPassword | null> {
-    const { rows } = await this.db.query<UserWithPassword>(
-      `SELECT ${columns} FROM users WHERE email = $1`,
-      [email],
-    );
+    const { rows } = await this.db.query<UserWithPassword>(`SELECT ${columns} FROM users WHERE email = $1`, [
+      email,
+    ]);
     return rows[0] ?? null;
   }
 

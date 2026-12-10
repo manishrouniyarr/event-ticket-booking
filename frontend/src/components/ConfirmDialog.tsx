@@ -31,7 +31,11 @@ export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose
   return (
     <Dialog title={title} onClose={onClose}>
       <p className="mb-5 text-muted">{message}</p>
-      {error && <div className="mb-4"><Alert>{error}</Alert></div>}
+      {error && (
+        <div className="mb-4">
+          <Alert>{error}</Alert>
+        </div>
+      )}
       <div className="flex justify-end gap-3">
         <Button variant="secondary" onClick={onClose}>
           Keep it

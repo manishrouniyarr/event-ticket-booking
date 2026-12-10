@@ -8,17 +8,22 @@ describe('POST /api/events/:id/book', () => {
   let userId: number;
 
   beforeEach(async () => {
-    ({ token, user: { id: userId } } = await signUpUser(api));
+    ({
+      token,
+      user: { id: userId },
+    } = await signUpUser(api));
   });
 
   const book = (eventId: number, body: unknown, authToken = token) =>
-    api().post(`/api/events/${eventId}/book`).set(bearer(authToken)).send(body as object);
+    api()
+      .post(`/api/events/${eventId}/book`)
+      .set(bearer(authToken))
+      .send(body as object);
 
   const seatsOf = async (id: number) =>
     (await db.query('SELECT seats_available FROM events WHERE id = $1', [id])).rows[0].seats_available;
 
-  const bookingCount = async () =>
-    (await db.query('SELECT count(*)::int AS n FROM bookings')).rows[0].n;
+  const bookingCount = async () => (await db.query('SELECT count(*)::int AS n FROM bookings')).rows[0].n;
 
   it('requires authentication', async () => {
     const eventId = await insertEvent(db);

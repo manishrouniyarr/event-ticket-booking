@@ -21,7 +21,10 @@ describe('availabilityOf', () => {
   });
 
   it('is not bookable when sold out', () => {
-    expect(availabilityOf(event({ seatsAvailable: 0 }), now)).toEqual({ bookable: false, reason: 'sold-out' });
+    expect(availabilityOf(event({ seatsAvailable: 0 }), now)).toEqual({
+      bookable: false,
+      reason: 'sold-out',
+    });
   });
 
   it('is not bookable once the start time has been reached', () => {

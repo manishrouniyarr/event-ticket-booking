@@ -25,7 +25,9 @@ export const api = {
 
   listEvents: () => apiRequest<{ events: EventItem[] }>('/api/events').then((r) => r.events),
   searchEvents: (filters: EventFilters) =>
-    apiRequest<{ events: EventItem[] }>('/api/events/search', { query: { ...filters } }).then((r) => r.events),
+    apiRequest<{ events: EventItem[] }>('/api/events/search', { query: { ...filters } }).then(
+      (r) => r.events,
+    ),
   createEvent: (body: EventInput) =>
     apiRequest<{ event: EventItem }>('/api/events', { method: 'POST', body }).then((r) => r.event),
   updateEvent: (id: number, body: Partial<Omit<EventInput, 'seatsAvailable'>>) =>
@@ -37,9 +39,10 @@ export const api = {
     ),
 
   book: (eventId: number, tickets: number) =>
-    apiRequest<{ booking: Booking }>(`/api/events/${eventId}/book`, { method: 'POST', body: { tickets } }).then(
-      (r) => r.booking,
-    ),
+    apiRequest<{ booking: Booking }>(`/api/events/${eventId}/book`, {
+      method: 'POST',
+      body: { tickets },
+    }).then((r) => r.booking),
   myBookings: () => apiRequest<{ bookings: MyBooking[] }>('/api/bookings/me').then((r) => r.bookings),
   cancelBooking: (id: number) =>
     apiRequest<{ booking: Booking }>(`/api/bookings/${id}/cancel`, { method: 'POST' }).then((r) => r.booking),

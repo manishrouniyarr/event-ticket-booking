@@ -97,7 +97,10 @@ export const updateEventSchema = z
     seatsAvailable: z.undefined('seatsAvailable cannot be edited here; use POST /api/events/:id/add-seats'),
   })
   .partial()
-  .refine((fields) => Object.values(fields).some((v) => v !== undefined), 'Provide at least one field to update');
+  .refine(
+    (fields) => Object.values(fields).some((v) => v !== undefined),
+    'Provide at least one field to update',
+  );
 
 export type UpdateEventInput = Omit<z.infer<typeof updateEventSchema>, 'seatsAvailable'>;
 

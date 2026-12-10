@@ -27,7 +27,10 @@ export function Layout() {
 
   return (
     <div className="min-h-screen">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-paper focus:px-3 focus:py-2">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-paper focus:px-3 focus:py-2"
+      >
         Skip to content
       </a>
       <header className="border-b border-line bg-paper">
@@ -51,7 +54,11 @@ export function Layout() {
           <div className="ml-auto flex items-center gap-3 text-sm">
             <span className="hidden text-muted md:inline">
               {user?.name}
-              {isAdmin && <span className="ml-2 rounded bg-marigold-soft px-1.5 py-0.5 text-xs font-semibold text-ink">Admin</span>}
+              {isAdmin && (
+                <span className="ml-2 rounded bg-marigold-soft px-1.5 py-0.5 text-xs font-semibold text-ink">
+                  Admin
+                </span>
+              )}
             </span>
             <button
               className="rounded-lg px-3 py-2 font-semibold text-ink-soft hover:bg-ink/5"

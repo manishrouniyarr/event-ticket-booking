@@ -1,8 +1,7 @@
 import type { EventItem } from '../api/types';
 
 export type Availability =
-  | { bookable: true; maxTickets: number }
-  | { bookable: false; reason: 'started' | 'sold-out' };
+  { bookable: true; maxTickets: number } | { bookable: false; reason: 'started' | 'sold-out' };
 
 /**
  * Mirrors the API's booking rules so the UI can disable the Book button.

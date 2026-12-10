@@ -13,10 +13,7 @@ describe('POST /api/events', () => {
     });
 
     it('rejects a tampered or invalid token with 401', async () => {
-      const res = await api()
-        .post('/api/events')
-        .set(bearer('not.a.real-token'))
-        .send(eventPayload());
+      const res = await api().post('/api/events').set(bearer('not.a.real-token')).send(eventPayload());
       expect(res.status).toBe(401);
     });
 
@@ -49,7 +46,10 @@ describe('POST /api/events', () => {
 
     it('rejects a duplicate event code, ignoring letter case, with 409', async () => {
       const { token } = await signUpAdmin(api, db);
-      await api().post('/api/events').set(bearer(token)).send(eventPayload({ code: 'ABC-1' }));
+      await api()
+        .post('/api/events')
+        .set(bearer(token))
+        .send(eventPayload({ code: 'ABC-1' }));
       const res = await api()
         .post('/api/events')
         .set(bearer(token))

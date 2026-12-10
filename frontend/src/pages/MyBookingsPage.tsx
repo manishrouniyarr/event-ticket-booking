@@ -16,7 +16,11 @@ export function MyBookingsPage() {
   return (
     <>
       <PageHeading title="My bookings" />
-      {notice && <div className="mb-6"><Alert tone="success">{notice}</Alert></div>}
+      {notice && (
+        <div className="mb-6">
+          <Alert tone="success">{notice}</Alert>
+        </div>
+      )}
       {error && <Alert>{error}</Alert>}
       {loading && !bookings && <Loading label="Loading your bookings" />}
       {bookings?.length === 0 && (
@@ -40,7 +44,11 @@ export function MyBookingsPage() {
                     <p className="text-sm text-muted">Paid {formatPrice(b.totalPrice)}</p>
                   </div>
                   {b.cancellable ? (
-                    <Button variant="secondary" className="sm:mt-3 sm:w-full" onClick={() => setCancelling(b)}>
+                    <Button
+                      variant="secondary"
+                      className="sm:mt-3 sm:w-full"
+                      onClick={() => setCancelling(b)}
+                    >
                       Cancel booking
                     </Button>
                   ) : (

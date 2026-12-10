@@ -7,19 +7,30 @@ import { Alert, Button, Loading, PageHeading, SelectField, TextField } from '../
 import { availabilityOf } from '../lib/availability';
 import { useLoader } from '../lib/useLoader';
 
-const emptyFilters: EventFilters = { name: '', venue: '', category: '', from: '', to: '', minPrice: '', maxPrice: '' };
+const emptyFilters: EventFilters = {
+  name: '',
+  venue: '',
+  category: '',
+  from: '',
+  to: '',
+  minPrice: '',
+  maxPrice: '',
+};
 const hasFilters = (f: EventFilters) => Object.values(f).some((v) => v);
 
 export function EventsPage() {
   const [draft, setDraft] = useState<EventFilters>(emptyFilters);
   const [applied, setApplied] = useState<EventFilters>(emptyFilters);
   const [booking, setBooking] = useState<EventItem | null>(null);
+  const [moreFilters, setMoreFilters] = useState(false);
 
   const filtering = hasFilters(applied);
-  const { data: events, error, loading, reload } = useLoader(
-    () => (filtering ? api.searchEvents(applied) : api.listEvents()),
-    [JSON.stringify(applied)],
-  );
+  const {
+    data: events,
+    error,
+    loading,
+    reload,
+  } = useLoader(() => (filtering ? api.searchEvents(applied) : api.listEvents()), [JSON.stringify(applied)]);
 
   const set = (key: keyof EventFilters) => (e: { target: { value: string } }) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }));
@@ -36,9 +47,7 @@ export function EventsPage() {
     <>
       <PageHeading title="Upcoming events">
         {events && (
-          <p className="text-muted">
-            {filtering ? `${events.length} matching` : `${events.length} on sale`}
-          </p>
+          <p className="text-muted">{filtering ? `${events.length} matching` : `${events.length} on sale`}</p>
         )}
       </PageHeading>
 
@@ -49,23 +58,53 @@ export function EventsPage() {
         className="mb-8 grid gap-4 rounded-2xl bg-paper p-5 sm:grid-cols-2 lg:grid-cols-4"
       >
         <TextField label="Event name" placeholder="e.g. Sunburn" value={draft.name} onChange={set('name')} />
-        <TextField label="Venue or city" placeholder="e.g. Mumbai" value={draft.venue} onChange={set('venue')} />
-        <SelectField label="Category" value={draft.category} onChange={set('category')}>
-          <option value="">Any category</option>
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c} className="capitalize">
-              {c[0].toUpperCase() + c.slice(1)}
-            </option>
-          ))}
-        </SelectField>
-        <div className="grid grid-cols-2 gap-3">
-          <TextField label="Min price (₹)" type="number" min={0} inputMode="decimal" value={draft.minPrice} onChange={set('minPrice')} />
-          <TextField label="Max price (₹)" type="number" min={0} inputMode="decimal" value={draft.maxPrice} onChange={set('maxPrice')} />
+        <TextField
+          label="Venue or city"
+          placeholder="e.g. Mumbai"
+          value={draft.venue}
+          onChange={set('venue')}
+        />
+        <div className={`contents ${moreFilters ? '' : 'max-sm:hidden'}`}>
+          <SelectField label="Category" value={draft.category} onChange={set('category')}>
+            <option value="">Any category</option>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c} className="capitalize">
+                {c[0].toUpperCase() + c.slice(1)}
+              </option>
+            ))}
+          </SelectField>
+          <div className="grid grid-cols-2 gap-3">
+            <TextField
+              label="Min price (₹)"
+              type="number"
+              min={0}
+              inputMode="decimal"
+              value={draft.minPrice}
+              onChange={set('minPrice')}
+            />
+            <TextField
+              label="Max price (₹)"
+              type="number"
+              min={0}
+              inputMode="decimal"
+              value={draft.maxPrice}
+              onChange={set('maxPrice')}
+            />
+          </div>
+          <TextField label="From" type="date" value={draft.from} onChange={set('from')} />
+          <TextField label="To" type="date" value={draft.to} onChange={set('to')} />
         </div>
-        <TextField label="From" type="date" value={draft.from} onChange={set('from')} />
-        <TextField label="To" type="date" value={draft.to} onChange={set('to')} />
-        <div className="flex items-end gap-3 sm:col-span-2">
+        <div className="flex flex-wrap items-end gap-3 sm:col-span-2">
           <Button type="submit">Search</Button>
+          <Button
+            type="button"
+            variant="secondary"
+            className="sm:hidden"
+            aria-expanded={moreFilters}
+            onClick={() => setMoreFilters((v) => !v)}
+          >
+            {moreFilters ? 'Fewer filters' : 'More filters'}
+          </Button>
           {(hasFilters(draft) || filtering) && (
             <Button type="button" variant="quiet" onClick={clear}>
               Clear filters
@@ -78,7 +117,9 @@ export function EventsPage() {
       {loading && !events && <Loading label="Loading events" />}
       {events && events.length === 0 && (
         <div className="rounded-2xl border-2 border-dashed border-line px-6 py-12 text-center">
-          <p className="text-lg font-semibold">{filtering ? 'No events match those filters' : 'No upcoming events yet'}</p>
+          <p className="text-lg font-semibold">
+            {filtering ? 'No events match those filters' : 'No upcoming events yet'}
+          </p>
           <p className="mt-1 text-muted">
             {filtering ? 'Try a wider date or price range, or clear the filters.' : 'Check back soon.'}
           </p>
@@ -87,7 +128,11 @@ export function EventsPage() {
 
       <div className="grid gap-6 xl:grid-cols-2" aria-busy={loading}>
         {events?.map((event) => (
-          <TicketCard key={event.id} event={event} stub={<BookStub event={event} onBook={() => setBooking(event)} />} />
+          <TicketCard
+            key={event.id}
+            event={event}
+            stub={<BookStub event={event} onBook={() => setBooking(event)} />}
+          />
         ))}
       </div>
 

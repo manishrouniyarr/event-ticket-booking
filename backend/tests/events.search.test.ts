@@ -13,20 +13,32 @@ describe('GET /api/events/search', () => {
 
   beforeEach(async () => {
     await insertEvent(db, {
-      name: 'Arijit Singh Live', venue: 'NSCI Dome, Mumbai', category: 'concert',
-      startsAt: daysFromNow(5), ticketPrice: 2500,
+      name: 'Arijit Singh Live',
+      venue: 'NSCI Dome, Mumbai',
+      category: 'concert',
+      startsAt: daysFromNow(5),
+      ticketPrice: 2500,
     });
     await insertEvent(db, {
-      name: 'React India Conf', venue: 'Goa Marriott', category: 'conference',
-      startsAt: daysFromNow(15), ticketPrice: 8000,
+      name: 'React India Conf',
+      venue: 'Goa Marriott',
+      category: 'conference',
+      startsAt: daysFromNow(15),
+      ticketPrice: 8000,
     });
     await insertEvent(db, {
-      name: 'IPL Final', venue: 'Wankhede Stadium, Mumbai', category: 'sports',
-      startsAt: daysFromNow(40), ticketPrice: 1200,
+      name: 'IPL Final',
+      venue: 'Wankhede Stadium, Mumbai',
+      category: 'sports',
+      startsAt: daysFromNow(40),
+      ticketPrice: 1200,
     });
     await insertEvent(db, {
-      name: 'Old Arijit Show', venue: 'Mumbai', category: 'concert',
-      startsAt: daysFromNow(-3), ticketPrice: 900,
+      name: 'Old Arijit Show',
+      venue: 'Mumbai',
+      category: 'concert',
+      startsAt: daysFromNow(-3),
+      ticketPrice: 900,
     });
     ({ token } = await signUpUser(api));
   });
