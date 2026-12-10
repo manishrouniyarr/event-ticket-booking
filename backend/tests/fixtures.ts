@@ -45,3 +45,17 @@ export function eventPayload(overrides: Record<string, unknown> = {}) {
 }
 
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+/**
+ * Inserts an event directly in the database. Used for states the API should not
+ * normally create, such as an event that has already started.
+ */
+export async function insertEvent(db: Db, overrides: Record<string, unknown> = {}) {
+  const e = eventPayload(overrides) as ReturnType<typeof eventPayload> & { code: string };
+  const { rows } = await db.query<{ id: number }>(
+    `INSERT INTO events (code, name, venue, category, starts_at, ticket_price, seats_available)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+    [String(e.code).toUpperCase(), e.name, e.venue, e.category, e.startsAt, e.ticketPrice, e.seatsAvailable],
+  );
+  return rows[0].id;
+}
