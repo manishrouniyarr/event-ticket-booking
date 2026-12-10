@@ -50,6 +50,14 @@ function rethrowDuplicateCode(error: unknown, code: string): never {
 export class EventRepository {
   constructor(private readonly db: Db) {}
 
+  async listUpcoming(now: Date): Promise<Event[]> {
+    const { rows } = await this.db.query<EventRow>(
+      `SELECT ${EVENT_COLUMNS} FROM events WHERE starts_at > $1 ORDER BY starts_at, id`,
+      [now],
+    );
+    return rows.map(toEvent);
+  }
+
   async create(input: CreateEventInput): Promise<Event> {
     try {
       const { rows } = await this.db.query<EventRow>(

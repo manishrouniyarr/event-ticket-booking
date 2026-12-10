@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import type { Db } from './db/pool.js';
 import { config } from './config.js';
+import { systemClock, type Clock } from './clock.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { UserRepository } from './modules/users/user.repository.js';
 import { TokenService } from './modules/auth/token.service.js';
@@ -14,6 +15,7 @@ import { eventRoutes } from './modules/events/event.routes.js';
 
 export interface AppDependencies {
   db: Db;
+  clock?: Clock;
 }
 
 /**
@@ -22,11 +24,11 @@ export interface AppDependencies {
  * This function is the composition root: the only place that knows how
  * repositories, services and routes are connected.
  */
-export function createApp({ db }: AppDependencies) {
+export function createApp({ db, clock = systemClock }: AppDependencies) {
   const users = new UserRepository(db);
   const tokens = new TokenService(config.jwtSecret, config.jwtExpiresIn);
   const auth = new AuthService(users, tokens);
-  const events = new EventService(new EventRepository(db));
+  const events = new EventService(new EventRepository(db), clock);
   const authenticate = requireAuth(tokens);
 
   const app = express();
