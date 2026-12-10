@@ -1,0 +1,119 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+
+@theme {
+  --font-sans: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Palette: navy ink on a cool canvas, one marigold accent. */
+  --color-ink: #1d2b53;
+  --color-ink-soft: #33406a;
+  --color-muted: #5b6478;
+  --color-line: #d6dbe7;
+  --color-canvas: #eef1f7;
+  --color-paper: #ffffff;
+  --color-marigold: #f2a93b;
+  --color-marigold-soft: #fdf0d9;
+  --color-danger: #b42318;
+  --color-danger-soft: #fde8e6;
+  --color-success: #0f7b5f;
+  --color-success-soft: #ddf3ec;
+}
+
+@layer base {
+  html {
+    font-feature-settings: 'tnum' 1; /* aligned digits for prices, dates and seats */
+  }
+  body {
+    @apply bg-canvas text-ink antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-marigold);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * The ticket: a paper card split by a perforated line, with two half-circle
+ * notches punched out where the perforation meets the edges.
+ * On narrow screens the stub sits below; on wider ones it sits to the right.
+ */
+.ticket {
+  --notch: 11px;
+  --stub: 13rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  background: var(--color-paper);
+  border-radius: 14px;
+  box-shadow: 0 1px 0 rgb(29 43 83 / 0.06), 0 8px 24px -16px rgb(29 43 83 / 0.35);
+}
+.ticket-stub {
+  border-top: 2px dashed var(--color-line);
+}
+.ticket::before,
+.ticket::after {
+  content: '';
+  position: absolute;
+  width: calc(var(--notch) * 2);
+  height: calc(var(--notch) * 2);
+  border-radius: 50%;
+  background: var(--color-canvas);
+  bottom: calc(var(--stub-h, 7.5rem) - var(--notch));
+}
+.ticket::before {
+  left: calc(var(--notch) * -1);
+}
+.ticket::after {
+  right: calc(var(--notch) * -1);
+}
+
+@media (min-width: 640px) {
+  .ticket {
+    grid-template-columns: 1fr var(--stub);
+  }
+  .ticket-stub {
+    border-top: 0;
+    border-left: 2px dashed var(--color-line);
+  }
+  .ticket::before,
+  .ticket::after {
+    left: auto;
+    right: calc(var(--stub) - var(--notch) - 1px);
+    bottom: auto;
+  }
+  .ticket::before {
+    top: calc(var(--notch) * -1);
+  }
+  .ticket::after {
+    bottom: calc(var(--notch) * -1);
+  }
+}
+
+/* A rubber stamp for cancelled bookings. */
+.stamp {
+  transform: rotate(-8deg);
+  border: 3px double currentColor;
+  letter-spacing: 0.04em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog-in {
+    animation: dialog-in 160ms ease-out;
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+}
+
+/* On narrow screens the stub is a fixed-height strip so the notches line up with it. */
+@media (max-width: 639.98px) {
+  .ticket {
+    --stub-h: 5rem;
+  }
+  .ticket-stub {
+    min-height: var(--stub-h);
+  }
+}
