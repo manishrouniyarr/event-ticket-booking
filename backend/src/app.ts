@@ -2,6 +2,11 @@ import express from 'express';
 import cors from 'cors';
 import type { Db } from './db/pool.js';
 import { config } from './config.js';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { UserRepository } from './modules/users/user.repository.js';
+import { TokenService } from './modules/auth/token.service.js';
+import { AuthService } from './modules/auth/auth.service.js';
+import { authRoutes } from './modules/auth/auth.routes.js';
 
 export interface AppDependencies {
   db: Db;
@@ -10,8 +15,14 @@ export interface AppDependencies {
 /**
  * Builds the Express application. Dependencies are passed in (not imported)
  * so tests and the real server can wire the same app to different resources.
+ * This function is the composition root: the only place that knows how
+ * repositories, services and routes are connected.
  */
-export function createApp(_deps: AppDependencies) {
+export function createApp({ db }: AppDependencies) {
+  const users = new UserRepository(db);
+  const tokens = new TokenService(config.jwtSecret, config.jwtExpiresIn);
+  const auth = new AuthService(users, tokens);
+
   const app = express();
   app.use(cors({ origin: config.corsOrigin }));
   app.use(express.json());
@@ -19,6 +30,9 @@ export function createApp(_deps: AppDependencies) {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+  app.use('/api/auth', authRoutes(auth));
 
+  app.use(notFoundHandler);
+  app.use(errorHandler);
   return app;
 }
