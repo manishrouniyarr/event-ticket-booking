@@ -92,6 +92,8 @@ cd frontend && npm test         # 21 unit and component tests
 node scripts/test-report.mjs    # runs both with coverage and writes docs/TEST_REPORT.md
 ```
 
+GitHub Actions (`.github/workflows/ci.yml`) runs the same checks on every push and pull request: typecheck, both test suites (the backend against a PostgreSQL 16 service container) and both production builds.
+
 The backend tests are integration tests: each one goes through the real HTTP layer into a real PostgreSQL database, which is truncated before every test. That's deliberate: the important rules (no overselling, unique codes, seats restored exactly once) depend on transactions, locks and constraints that an in-memory fake would not reproduce.
 
 ## API reference
