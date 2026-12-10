@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { ApiError } from '../api/client';
 import type { EventItem } from '../api/types';
 import { BookingDialog } from './BookingDialog';
@@ -18,7 +19,11 @@ const event: EventItem = {
 
 const setup = (book = vi.fn().mockResolvedValue({ id: 1 })) => {
   const onBooked = vi.fn();
-  render(<BookingDialog event={event} book={book} onBooked={onBooked} onClose={vi.fn()} />);
+  render(
+    <MemoryRouter>
+      <BookingDialog event={event} book={book} onBooked={onBooked} onClose={vi.fn()} />
+    </MemoryRouter>,
+  );
   return { book, onBooked, user: userEvent.setup() };
 };
 
