@@ -87,3 +87,16 @@ export const searchEventsSchema = z
   });
 
 export type SearchEventsQuery = z.infer<typeof searchEventsSchema>;
+
+const { seatsAvailable: _seats, ...editableFields } = eventFields;
+
+export const updateEventSchema = z
+  .object({
+    ...editableFields,
+    // Seats are a running counter kept in step by bookings and cancellations.
+    seatsAvailable: z.undefined('seatsAvailable cannot be edited here; use POST /api/events/:id/add-seats'),
+  })
+  .partial()
+  .refine((fields) => Object.values(fields).some((v) => v !== undefined), 'Provide at least one field to update');
+
+export type UpdateEventInput = Omit<z.infer<typeof updateEventSchema>, 'seatsAvailable'>;

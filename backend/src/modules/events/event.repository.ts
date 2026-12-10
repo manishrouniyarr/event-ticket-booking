@@ -1,6 +1,6 @@
 import type { Db } from '../../db/pool.js';
 import { conflict } from '../../errors.js';
-import type { Category, CreateEventInput, SearchEventsQuery } from './event.schemas.js';
+import type { Category, CreateEventInput, SearchEventsQuery, UpdateEventInput } from './event.schemas.js';
 
 export interface Event {
   id: number;
@@ -49,6 +49,16 @@ function rethrowDuplicateCode(error: unknown, code: string): never {
   }
   throw error;
 }
+
+/** Maps API field names to their database columns for updates. */
+const UPDATABLE_COLUMNS: Record<keyof UpdateEventInput, string> = {
+  code: 'code',
+  name: 'name',
+  venue: 'venue',
+  category: 'category',
+  startsAt: 'starts_at',
+  ticketPrice: 'ticket_price',
+};
 
 export class EventRepository {
   constructor(private readonly db: Db) {}
@@ -105,5 +115,33 @@ export class EventRepository {
     } catch (error) {
       rethrowDuplicateCode(error, input.code);
     }
+  }
+
+  /** Returns null when no event has this id. */
+  async update(id: number, fields: UpdateEventInput): Promise<Event | null> {
+    const params: unknown[] = [id];
+    const assignments: string[] = [];
+    for (const [key, column] of Object.entries(UPDATABLE_COLUMNS)) {
+      const value = fields[key as keyof UpdateEventInput];
+      if (value === undefined) continue;
+      params.push(value);
+      assignments.push(`${column} = $${params.length}`);
+    }
+    try {
+      const { rows } = await this.db.query<EventRow>(
+        `UPDATE events SET ${assignments.join(', ')}, updated_at = now()
+         WHERE id = $1 RETURNING ${EVENT_COLUMNS}`,
+        params,
+      );
+      return rows[0] ? toEvent(rows[0]) : null;
+    } catch (error) {
+      rethrowDuplicateCode(error, fields.code ?? '');
+    }
+  }
+
+  /** Returns false when no event has this id. */
+  async delete(id: number): Promise<boolean> {
+    const { rowCount } = await this.db.query('DELETE FROM events WHERE id = $1', [id]);
+    return rowCount === 1;
   }
 }
