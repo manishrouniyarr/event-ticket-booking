@@ -24,6 +24,10 @@ export function eventRoutes(events: EventService, authenticate: RequestHandler) 
     res.json({ event: await events.update(parseId(req.params.id), req.body) });
   });
 
+  router.post('/:id/add-seats', requireAdmin, async (req, res) => {
+    res.json({ event: await events.addSeats(parseId(req.params.id), req.body) });
+  });
+
   router.delete('/:id', requireAdmin, async (req, res) => {
     await events.delete(parseId(req.params.id));
     res.status(204).end();

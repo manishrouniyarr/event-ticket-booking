@@ -41,6 +41,7 @@ export const toEvent = (row: EventRow): Event => ({
 const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 const UNIQUE_VIOLATION = '23505';
+const FOREIGN_KEY_VIOLATION = '23503';
 
 /** Turns the database's unique-constraint error into a clear 409 for the client. */
 function rethrowDuplicateCode(error: unknown, code: string): never {
@@ -141,7 +142,27 @@ export class EventRepository {
 
   /** Returns false when no event has this id. */
   async delete(id: number): Promise<boolean> {
-    const { rowCount } = await this.db.query('DELETE FROM events WHERE id = $1', [id]);
-    return rowCount === 1;
+    try {
+      const { rowCount } = await this.db.query('DELETE FROM events WHERE id = $1', [id]);
+      return rowCount === 1;
+    } catch (error) {
+      if ((error as { code?: string }).code === FOREIGN_KEY_VIOLATION) {
+        throw conflict(
+          'EVENT_HAS_BOOKINGS',
+          'This event has bookings and cannot be deleted; booking history must be kept',
+        );
+      }
+      throw error;
+    }
+  }
+
+  /** Atomic increment; returns null when no event has this id. */
+  async addSeats(id: number, seats: number): Promise<Event | null> {
+    const { rows } = await this.db.query<EventRow>(
+      `UPDATE events SET seats_available = seats_available + $2, updated_at = now()
+       WHERE id = $1 RETURNING ${EVENT_COLUMNS}`,
+      [id, seats],
+    );
+    return rows[0] ? toEvent(rows[0]) : null;
   }
 }

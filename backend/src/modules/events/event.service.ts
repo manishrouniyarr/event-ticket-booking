@@ -1,7 +1,7 @@
 import type { Clock } from '../../clock.js';
 import { validate } from '../../validation.js';
 import type { Event, EventRepository } from './event.repository.js';
-import { createEventSchema, searchEventsSchema, updateEventSchema } from './event.schemas.js';
+import { addSeatsSchema, createEventSchema, searchEventsSchema, updateEventSchema } from './event.schemas.js';
 import { notFound } from '../../errors.js';
 
 /** Business rules for managing and finding events. */
@@ -26,6 +26,13 @@ export class EventService {
   async update(id: number, input: unknown): Promise<Event> {
     const { seatsAvailable: _ignored, ...fields } = validate(updateEventSchema, input);
     const event = await this.events.update(id, fields);
+    if (!event) throw eventNotFound(id);
+    return event;
+  }
+
+  async addSeats(id: number, input: unknown): Promise<Event> {
+    const { seats } = validate(addSeatsSchema, input);
+    const event = await this.events.addSeats(id, seats);
     if (!event) throw eventNotFound(id);
     return event;
   }
