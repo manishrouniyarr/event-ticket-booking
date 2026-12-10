@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { tokenStore } from '../api/client';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { onUnauthorized, tokenStore } from '../api/client';
 import type { AuthResponse } from '../api/endpoints';
 import type { User } from '../api/types';
 
@@ -38,6 +38,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem(USER_KEY);
     setUser(null);
   }, []);
+
+  // An expired or revoked token signs the user out; the route guard then shows /login.
+  useEffect(() => onUnauthorized(signOut), [signOut]);
 
   const value = useMemo(
     () => ({ user, isAdmin: user?.role === 'admin', signIn, signOut }),

@@ -21,6 +21,13 @@ export const tokenStore = {
     token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY),
 };
 
+let unauthorizedHandler: (() => void) | null = null;
+
+/** Registers what to do when a signed-in request is rejected (e.g. the token expired). */
+export function onUnauthorized(handler: () => void) {
+  unauthorizedHandler = handler;
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
@@ -56,6 +63,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 401 && token) unauthorizedHandler?.();
     throw new ApiError(
       response.status,
       data?.error?.code ?? 'UNKNOWN_ERROR',
@@ -64,5 +72,3 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
   return data as T;
 }
-
-export function onUnauthorized(_handler: () => void) {}
