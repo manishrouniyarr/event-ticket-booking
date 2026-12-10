@@ -25,6 +25,17 @@ interface BookingRow {
   cancelled_at: Date | null;
 }
 
+/** A booking row joined with its event's columns (prefixed e_). */
+interface BookingWithEventRow extends BookingRow {
+  e_code: string;
+  e_name: string;
+  e_venue: string;
+  e_category: Event['category'];
+  e_starts_at: Date;
+  e_ticket_price: number;
+  e_seats_available: number;
+}
+
 const BOOKING_COLUMNS = 'id, event_id, user_id, tickets, total_price, status, booked_at, cancelled_at';
 
 const toBooking = (row: BookingRow): Booking => ({
@@ -91,7 +102,7 @@ export class BookingRepository {
 
   /** The user's bookings with their events, newest first. */
   async listForUser(db: Queryable, userId: number): Promise<BookingWithEvent[]> {
-    const { rows } = await db.query<BookingRow & Record<string, never>>(
+    const { rows } = await db.query<BookingWithEventRow>(
       `SELECT b.id, b.event_id, b.user_id, b.tickets, b.total_price, b.status, b.booked_at, b.cancelled_at,
               e.code AS e_code, e.name AS e_name, e.venue AS e_venue, e.category AS e_category,
               e.starts_at AS e_starts_at, e.ticket_price AS e_ticket_price,
