@@ -12,6 +12,9 @@ import { requireAuth } from './middleware/auth.js';
 import { EventRepository } from './modules/events/event.repository.js';
 import { EventService } from './modules/events/event.service.js';
 import { eventRoutes } from './modules/events/event.routes.js';
+import { BookingRepository } from './modules/bookings/booking.repository.js';
+import { BookingService } from './modules/bookings/booking.service.js';
+import { bookingRoutes } from './modules/bookings/booking.routes.js';
 
 export interface AppDependencies {
   db: Db;
@@ -29,6 +32,7 @@ export function createApp({ db, clock = systemClock }: AppDependencies) {
   const tokens = new TokenService(config.jwtSecret, config.jwtExpiresIn);
   const auth = new AuthService(users, tokens);
   const events = new EventService(new EventRepository(db), clock);
+  const bookings = new BookingService(db, new BookingRepository(), clock);
   const authenticate = requireAuth(tokens);
 
   const app = express();
@@ -39,6 +43,7 @@ export function createApp({ db, clock = systemClock }: AppDependencies) {
     res.json({ status: 'ok' });
   });
   app.use('/api/auth', authRoutes(auth));
+  app.use('/api', bookingRoutes(bookings, authenticate));
   app.use('/api/events', eventRoutes(events, authenticate));
 
   app.use(notFoundHandler);

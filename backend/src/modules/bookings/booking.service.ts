@@ -1,0 +1,52 @@
+import { z } from 'zod';
+import type { Clock } from '../../clock.js';
+import type { Db } from '../../db/pool.js';
+import { withTransaction } from '../../db/transaction.js';
+import { conflict } from '../../errors.js';
+import { validate } from '../../validation.js';
+import { eventNotFound } from '../events/event.service.js';
+import type { Booking, BookingRepository } from './booking.repository.js';
+
+const TICKETS_MESSAGE = 'tickets must be a whole number of at least 1';
+
+const bookSchema = z.object({
+  tickets: z.number(TICKETS_MESSAGE).int(TICKETS_MESSAGE).min(1, TICKETS_MESSAGE),
+});
+
+export class BookingService {
+  constructor(
+    private readonly db: Db,
+    private readonly bookings: BookingRepository,
+    private readonly clock: Clock,
+  ) {}
+
+  /**
+   * Books tickets atomically: lock the event row, check the rules, decrement
+   * seats and store the booking in one transaction. Any rule failure throws
+   * before anything is written, and the rollback guarantees seats are unchanged.
+   */
+  async book(userId: number, eventId: number, input: unknown): Promise<Booking> {
+    const { tickets } = validate(bookSchema, input, 'INVALID_TICKET_COUNT');
+
+    return withTransaction(this.db, async (tx) => {
+      const event = await this.bookings.lockEvent(tx, eventId);
+      if (!event) throw eventNotFound(eventId);
+
+      const now = this.clock();
+      if (event.startsAt <= now) {
+        throw conflict('EVENT_ALREADY_STARTED', 'This event has already started and can no longer be booked');
+      }
+      if (tickets > event.seatsAvailable) {
+        throw conflict(
+          'NOT_ENOUGH_SEATS',
+          event.seatsAvailable === 0
+            ? 'This event is sold out'
+            : `Only ${event.seatsAvailable} seat${event.seatsAvailable === 1 ? ' is' : 's are'} available`,
+        );
+      }
+
+      await this.bookings.changeSeats(tx, eventId, -tickets);
+      return this.bookings.insert(tx, { userId, eventId, tickets, bookedAt: now });
+    });
+  }
+}
