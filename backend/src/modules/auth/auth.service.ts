@@ -35,7 +35,7 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     const user = await this.users.create({ name, email, passwordHash });
     if (!user) throw conflict('EMAIL_TAKEN', 'An account with this email already exists');
-    return { user, token: this.tokens.sign({ sub: user.id, role: user.role }) };
+    return this.signIn(user);
   }
 
   async login(input: unknown): Promise<AuthResult> {
@@ -46,6 +46,10 @@ export class AuthService {
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect');
     }
     const { passwordHash: _omit, ...user } = found;
+    return this.signIn(user);
+  }
+
+  private signIn(user: User): AuthResult {
     return { user, token: this.tokens.sign({ sub: user.id, role: user.role }) };
   }
 }
