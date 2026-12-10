@@ -7,6 +7,10 @@ import { UserRepository } from './modules/users/user.repository.js';
 import { TokenService } from './modules/auth/token.service.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { requireAuth } from './middleware/auth.js';
+import { EventRepository } from './modules/events/event.repository.js';
+import { EventService } from './modules/events/event.service.js';
+import { eventRoutes } from './modules/events/event.routes.js';
 
 export interface AppDependencies {
   db: Db;
@@ -22,6 +26,8 @@ export function createApp({ db }: AppDependencies) {
   const users = new UserRepository(db);
   const tokens = new TokenService(config.jwtSecret, config.jwtExpiresIn);
   const auth = new AuthService(users, tokens);
+  const events = new EventService(new EventRepository(db));
+  const authenticate = requireAuth(tokens);
 
   const app = express();
   app.use(cors({ origin: config.corsOrigin }));
@@ -31,6 +37,7 @@ export function createApp({ db }: AppDependencies) {
     res.json({ status: 'ok' });
   });
   app.use('/api/auth', authRoutes(auth));
+  app.use('/api/events', eventRoutes(events, authenticate));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

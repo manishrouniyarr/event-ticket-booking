@@ -1,0 +1,74 @@
+import type { Db } from '../../db/pool.js';
+import { conflict } from '../../errors.js';
+import type { Category, CreateEventInput } from './event.schemas.js';
+
+export interface Event {
+  id: number;
+  code: string;
+  name: string;
+  venue: string;
+  category: Category;
+  startsAt: string;
+  ticketPrice: number;
+  seatsAvailable: number;
+}
+
+interface EventRow {
+  id: number;
+  code: string;
+  name: string;
+  venue: string;
+  category: Category;
+  starts_at: Date;
+  ticket_price: number;
+  seats_available: number;
+}
+
+export const EVENT_COLUMNS = 'id, code, name, venue, category, starts_at, ticket_price, seats_available';
+
+export const toEvent = (row: EventRow): Event => ({
+  id: row.id,
+  code: row.code,
+  name: row.name,
+  venue: row.venue,
+  category: row.category,
+  startsAt: row.starts_at.toISOString(),
+  ticketPrice: row.ticket_price,
+  seatsAvailable: row.seats_available,
+});
+
+const UNIQUE_VIOLATION = '23505';
+
+/** Turns the database's unique-constraint error into a clear 409 for the client. */
+function rethrowDuplicateCode(error: unknown, code: string): never {
+  if ((error as { code?: string }).code === UNIQUE_VIOLATION) {
+    throw conflict('DUPLICATE_EVENT_CODE', `An event with code "${code}" already exists`);
+  }
+  throw error;
+}
+
+export class EventRepository {
+  constructor(private readonly db: Db) {}
+
+  async create(input: CreateEventInput): Promise<Event> {
+    try {
+      const { rows } = await this.db.query<EventRow>(
+        `INSERT INTO events (code, name, venue, category, starts_at, ticket_price, seats_available)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         RETURNING ${EVENT_COLUMNS}`,
+        [
+          input.code,
+          input.name,
+          input.venue,
+          input.category,
+          input.startsAt,
+          input.ticketPrice,
+          input.seatsAvailable,
+        ],
+      );
+      return toEvent(rows[0]);
+    } catch (error) {
+      rethrowDuplicateCode(error, input.code);
+    }
+  }
+}
