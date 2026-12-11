@@ -1,104 +1,155 @@
-# Stubs: Event Ticket Booking System
+# Stubs: event ticket booking
 
-A full-stack ticket booking app built for the Incubyte TDD kata. Users sign up, browse and search upcoming events, book tickets and cancel their bookings. Admins create, edit and delete events and release extra seats.
+Stubs is my submission for Incubyte's Event Ticket Booking TDD kata. Users register, browse and search upcoming events, book tickets and cancel their bookings. Admins create, edit and delete events and add seats to them.
 
-- **Backend:** Node.js, TypeScript, Express 5, PostgreSQL, JWT, Zod, Vitest + Supertest
-- **Frontend:** React 19, TypeScript, Tailwind CSS 4, React Router, Vite, Vitest + Testing Library
+- **Backend:** Express 5 and TypeScript, PostgreSQL through `pg` with hand-written SQL, JWT auth, Zod validation, Vitest and Supertest.
+- **Frontend:** React 19 and TypeScript, Tailwind CSS 4, React Router, Vite, Vitest and Testing Library.
 
-![Upcoming events](docs/screenshots/03-events.png)
+![Upcoming events, signed in as a regular user](docs/screenshots/events.png)
 
-## Contents
+## Requirements
 
-- [Features](#features)
-- [Getting started](#getting-started)
-- [Running the tests](#running-the-tests)
-- [API reference](#api-reference)
-- [How the business rules are enforced](#how-the-business-rules-are-enforced)
-- [Project structure](#project-structure)
-- [Screenshots](#screenshots)
-- [Test report](#test-report)
-- [My AI Usage](#my-ai-usage)
+- **Node.js 22.22.2 or later on 22.x, 24.15.0 or later on 24.x, or 26 and later.** The limit comes from the frontend's dependencies: `jsdom` and `w3c-xmlserializer` require `^22.22.2 || ^24.15.0 || >=26.0.0`, and `react-router` requires `>=22.22.0`. Vitest doesn't support Node 23 or 25. On Node 22.14, `npm install` prints `EBADENGINE` warnings and the frontend tooling may not run.
+- **PostgreSQL.** CI tests against PostgreSQL 16. The app has also been run locally against Homebrew's PostgreSQL 15.
 
-## Features
+Check your versions with `node -v` and `psql --version`.
 
-**Everyone (signed in)**
-- Register and sign in; the session is a JWT.
-- See all upcoming events, soonest first.
-- Search by name, venue or city, category, date range and price range (filters combine).
-- Book one or more tickets. The Book button is disabled when an event is sold out or has started.
-- My bookings: every booking with what was paid, and a Cancel button while cancelling is still allowed.
+## Run it locally
 
-**Admins**
-- Create, edit and delete events.
-- Add seats to an event.
+Every command block starts in the repository root (the folder that contains `backend/` and `frontend/`).
 
-## Getting started
-
-### Prerequisites
-
-- Node.js 22 or newer
-- PostgreSQL 14 or newer, running locally
-
-### 1. Create the databases
+**1. Create the two databases.** `ticketing` holds app data. `ticketing_test` is used only by the backend tests and is emptied before every test.
 
 ```bash
-createdb ticketing        # app data
-createdb ticketing_test   # used only by the backend tests (wiped on every run)
+createdb ticketing
+createdb ticketing_test
 ```
 
-### 2. Backend
+**2. Create the backend config.**
+
+```bash
+cd backend
+cp .env.example .env
+```
+
+The default database URLs connect as user `postgres` with password `postgres`. Homebrew's PostgreSQL on macOS creates a role named after your Mac user instead, and the backend fails with `role "postgres" does not exist`. To switch both URLs to your user on macOS:
+
+```bash
+cd backend
+sed -i '' "s#postgres:postgres@#$(whoami)@#g" .env
+grep DATABASE_URL .env
+```
+
+**3. Start the API** in its own terminal. `migrate` creates the tables. `seed` adds the admin account and seven demo events, and is safe to run again. The API is ready when it prints `API listening on http://localhost:4000`.
 
 ```bash
 cd backend
 npm install
-cp .env.example .env      # edit DATABASE_URL / TEST_DATABASE_URL / JWT_SECRET if needed
-npm run migrate           # creates the tables
-npm run seed              # creates the admin account and demo events (safe to re-run)
-npm run dev               # API on http://localhost:4000
+npm run migrate
+npm run seed
+npm run dev
 ```
 
-### 3. Frontend
-
-In a second terminal:
+**4. Start the frontend** in a second terminal, then open http://localhost:5173. Vite forwards `/api` requests to the API on port 4000.
 
 ```bash
 cd frontend
 npm install
-npm run dev               # app on http://localhost:5173 (proxies /api to :4000)
+npm run dev
 ```
 
-Open http://localhost:5173 and either create an account or sign in as the seeded admin:
+The seeded admin is `admin@example.com` with password `Admin@12345`; both come from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env`. Registering always creates a regular user, so nobody can make themselves an admin.
 
-| Role  | Email               | Password      |
-|-------|---------------------|---------------|
-| Admin | `admin@example.com` | `Admin@12345` |
+## Run the tests
 
-The admin comes from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env`. Self-registration always creates a regular user, so nobody can sign themselves up as an admin.
-
-### Production build
+Backend, 103 integration tests against `ticketing_test`:
 
 ```bash
-cd backend && npm run build && npm start      # serves dist/server.js, runs pending migrations on boot
-cd frontend && npm run build                  # static files in frontend/dist
+cd backend
+npm test
 ```
 
-If the frontend is hosted separately from the API, set `VITE_API_URL` (e.g. `https://api.example.com`) when building, and `CORS_ORIGIN` on the API to the frontend's URL.
-
-## Running the tests
+Frontend, 21 unit and component tests:
 
 ```bash
-cd backend && npm test          # 103 integration tests against ticketing_test
-cd frontend && npm test         # 21 unit and component tests
-node scripts/test-report.mjs    # runs both with coverage and writes docs/TEST_REPORT.md
+cd frontend
+npm test
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the same checks on every push and pull request: typecheck, both test suites (the backend against a PostgreSQL 16 service container) and both production builds.
+Both suites with coverage. This writes [docs/TEST_REPORT.md](docs/TEST_REPORT.md) from Vitest's JSON output:
 
-The backend tests are integration tests: each one goes through the real HTTP layer into a real PostgreSQL database, which is truncated before every test. That's deliberate: the important rules (no overselling, unique codes, seats restored exactly once) depend on transactions, locks and constraints that an in-memory fake would not reproduce.
+```bash
+node scripts/test-report.mjs
+```
+
+At the last run all 124 tests passed, and backend statement coverage was 95.9%.
+
+The backend tests send real HTTP requests through `createApp()` into a real PostgreSQL database, which is truncated before each test. The booking rules depend on transactions, row locks and constraints, and an in-memory fake wouldn't reproduce those.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs typecheck, both test suites and both builds on every push and pull request, with the backend tests running against a PostgreSQL 16 service container.
+
+## Production build
+
+```bash
+cd backend
+npm run build
+npm start
+```
+
+`npm start` runs `dist/server.js`, which applies any pending migrations before it starts listening.
+
+```bash
+cd frontend
+npm run build
+```
+
+This writes static files to `frontend/dist`. If the frontend is served from a different origin than the API, build it with `VITE_API_URL` set to the API's URL, and set `CORS_ORIGIN` on the API to the frontend's URL.
+
+## How booking and cancellation work
+
+Both live in `BookingService` (`backend/src/modules/bookings/booking.service.ts`). Each runs inside a single database transaction (`withTransaction` in `backend/src/db/transaction.ts`), so if any check fails or throws, the transaction rolls back and nothing is saved.
+
+### Booking locks the event row
+
+`POST /api/events/:id/book` calls `BookingService.book()`:
+
+1. Validate `tickets` before touching the database. It must be a whole number of at least 1, and a string like `"2"` is rejected (400 `INVALID_TICKET_COUNT`).
+2. `BookingRepository.lockEvent()` runs `SELECT … FROM events WHERE id = $1 FOR UPDATE`.
+3. Check that the event exists (404), hasn't started (409 `EVENT_ALREADY_STARTED`) and has enough seats (409 `NOT_ENOUGH_SEATS`).
+4. `changeSeats(-tickets)` decrements `seats_available`.
+5. `insert()` stores the booking. `total_price` is calculated in SQL as `ticket_price * tickets`, using exact `NUMERIC` from the locked row.
+6. Commit, which releases the lock.
+
+**Why the lock.** Without it, two requests for the last seat can both read "1 seat left" before either writes, and both succeed. `FOR UPDATE` makes the second request wait at step 2 until the first commits. It then reads 0 seats and gets a 409. The `CHECK (seats_available >= 0)` constraint is a backstop: without the lock the database would still refuse to go negative, but the losing requests would fail with 500s instead of a clear 409. The test `sells the last seat exactly once when many users race for it` (`backend/tests/bookings.book.test.ts`) sends 10 simultaneous requests for a one-seat event and expects one 201 and nine 409s. It fails if `FOR UPDATE` is removed.
+
+Every rejection happens before step 4. The failure tests check that seats and the bookings table are unchanged afterwards, and `keeps the original total on the booking after the admin changes the price` checks that the stored total doesn't change when an admin edits the price later.
+
+### Cancellation restores seats exactly once
+
+`POST /api/bookings/:id/cancel` calls `BookingService.cancel()`:
+
+1. `BookingRepository.lockBooking()` runs `SELECT … FROM bookings b JOIN events e … WHERE b.id = $1 FOR UPDATE OF b`, which locks the booking row only.
+2. Check that the booking exists (404), belongs to the caller (403, admins included, because the brief says only the user who made it), is still `confirmed` (409 `BOOKING_ALREADY_CANCELLED`), and that its event hasn't started (409 `EVENT_ALREADY_STARTED`).
+3. `markCancelled()` sets `status = 'cancelled'` and `cancelled_at`.
+4. `changeSeats(+tickets)` returns the tickets to the event.
+5. Commit.
+
+The status check in step 2 and the seat change in step 4 both happen while the booking row is locked. A second cancel request, whether it arrives later or at the same moment, waits for that lock, then sees `cancelled` and stops at step 2 before it can touch seats. Two tests cover this in `backend/tests/bookings.cancel.test.ts`: `rejects a second cancellation with 409 and does not return seats twice`, and `returns seats only once when the same booking is cancelled concurrently`, which sends five cancels at once and expects one 200 and four 409s.
+
+Booking and cancelling can't deadlock each other. Booking locks the event row and then inserts a new booking row. Cancelling locks an existing booking row and then updates the event row. Booking never waits for an existing booking row, so the two can't end up waiting on each other.
+
+### Other rules
+
+| Rule | Where it's enforced |
+|---|---|
+| Unique event code | A `UNIQUE` constraint on `events.code`. Codes are upper-cased first, so `abc-1` and `ABC-1` clash. The Postgres error (`23505`) becomes a 409 `DUPLICATE_EVENT_CODE`, which also covers two admins creating the same code at once. |
+| Seats only change through bookings | `PUT /api/events/:id` rejects `seatsAvailable`. Seats change only through booking, cancelling and `add-seats`, which runs a single `UPDATE … SET seats_available = seats_available + $2`. |
+| Booked events can't be deleted | `bookings.event_id` is `ON DELETE RESTRICT`. Deleting an event that has bookings returns 409 `EVENT_HAS_BOOKINGS`, so booking records are kept. |
+| "Now" is injectable | `createApp({ db, clock })` takes a `Clock`, so start-time checks use one source of the current time. |
 
 ## API reference
 
-All endpoints except register and login need `Authorization: Bearer <token>`. Errors always look like `{ "error": { "code": "NOT_ENOUGH_SEATS", "message": "Only 3 seats are available" } }`.
+Every endpoint except register and login needs an `Authorization: Bearer <token>` header. Errors have the shape `{ "error": { "code": "NOT_ENOUGH_SEATS", "message": "Only 3 seats are available" } }`.
 
 | Method | Path | Who | Body | Success |
 |---|---|---|---|---|
@@ -114,112 +165,108 @@ All endpoints except register and login need `Authorization: Bearer <token>`. Er
 | GET | `/api/bookings/me` | user | | 200 `{ bookings }`, newest first, with event details |
 | POST | `/api/bookings/:id/cancel` | booking owner | | 200 `{ booking }` |
 
-Categories: `concert`, `conference`, `sports`, `theatre`, `comedy`, `other`. Dates are ISO 8601; search also accepts `YYYY-MM-DD`, and a plain `to` date covers that whole day (UTC).
+Categories are `concert`, `conference`, `sports`, `theatre`, `comedy` and `other`. Dates are ISO 8601. Search also accepts `YYYY-MM-DD`, and a plain `to` date covers that whole day in UTC.
 
-**Status codes:** 400 invalid input, 401 missing or invalid token, 403 wrong role or not your booking, 404 not found, 409 the request is valid but the current state doesn't allow it.
+Status codes: 400 for invalid input, 401 for a missing or invalid token, 403 for the wrong role or someone else's booking, 404 when not found, and 409 when the request is valid but the current state doesn't allow it.
 
 | Error code | When |
 |---|---|
-| `VALIDATION_ERROR` | A field is missing or invalid (the message names the field) |
-| `INVALID_TICKET_COUNT` | `tickets` is not a whole number of at least 1 |
-| `NOT_ENOUGH_SEATS` | More tickets requested than seats left, or sold out |
+| `VALIDATION_ERROR` | A field is missing or invalid; the message names the field |
+| `INVALID_TICKET_COUNT` | `tickets` isn't a whole number of at least 1 |
+| `NOT_ENOUGH_SEATS` | More tickets requested than are left, or the event is sold out |
 | `EVENT_ALREADY_STARTED` | Booking or cancelling after the event's start time |
-| `BOOKING_ALREADY_CANCELLED` | Cancelling a booking a second time |
-| `DUPLICATE_EVENT_CODE` | Creating or renaming an event to a code that is taken |
+| `BOOKING_ALREADY_CANCELLED` | Cancelling a booking that's already cancelled |
+| `DUPLICATE_EVENT_CODE` | Creating an event, or changing its code, to a code that's taken |
 | `EVENT_HAS_BOOKINGS` | Deleting an event that has bookings |
 | `EMAIL_TAKEN`, `INVALID_CREDENTIALS` | Register and login failures |
-
-## How the business rules are enforced
-
-| Rule | How |
-|---|---|
-| **Unique event code** | A `UNIQUE` constraint on `events.code`. Codes are upper-cased first, so `abc-1` and `ABC-1` clash. The Postgres unique-violation error is mapped to a 409. Relying on the constraint, not a "SELECT then INSERT" check, means two simultaneous requests can't both succeed. |
-| **Ticket count** | Zod requires an integer ≥ 1 (strings like `"2"` are rejected). Checking that it doesn't exceed the seats left happens inside the booking transaction. |
-| **No overselling** | Booking runs in one transaction: `SELECT … FOR UPDATE` locks the event row, then the rules are checked, seats are decremented and the booking is inserted. Concurrent bookings queue on the lock. `CHECK (seats_available >= 0)` is a last line of defence. A test fires 10 simultaneous requests at the last seat and expects exactly one success; it fails if `FOR UPDATE` is removed. |
-| **Failed bookings change nothing** | Every rule is checked before any write, and any error rolls the transaction back. Each failure test also asserts that seats and booking rows are unchanged. |
-| **No past events** | Booking is refused when `startsAt <= now`. "Now" comes from an injected `Clock`, so the rule is easy to test. |
-| **Booking record** | Each booking stores user, event, tickets, `total_price`, `booked_at`, `status` and `cancelled_at`. The total is `ticket_price * tickets`, computed in SQL with exact `NUMERIC`, so a later price change never alters it (tested). |
-| **Cancellation** | Owner only (admins get 403 too, per the brief), and only before the event starts. The booking row is locked (`FOR UPDATE OF b`), so five simultaneous cancels of one booking give one 200 and four 409s, and seats are returned exactly once (tested). |
-| **Seat counter integrity** | `seatsAvailable` can't be edited through `PUT`. Only booking, cancelling and `add-seats` (an atomic `seats = seats + n`) change it. |
-| **Booking history is kept** | `bookings.event_id` is `ON DELETE RESTRICT`, so an event with bookings can't be deleted (409 `EVENT_HAS_BOOKINGS`). |
 
 ## Project structure
 
 ```
 backend/
-  migrations/              SQL migrations, applied in order and tracked in schema_migrations
+  migrations/              SQL files, applied in order and recorded in schema_migrations
   src/
-    app.ts                 composition root: wires repositories → services → routes
-    server.ts              runs migrations, starts the HTTP server
+    app.ts                 createApp(): builds repositories, services and routes
+    server.ts              runs migrations, then starts the HTTP server
     clock.ts, config.ts, errors.ts, validation.ts, params.ts
-    db/                    pool, migration runner, transaction helper, seed script
-    middleware/            requireAuth / requireAdmin, error handler
+    db/                    pool, migration runner, withTransaction, seed script
+    middleware/            requireAuth, requireAdmin, error handler
     modules/
       auth/                AuthService (register, login), TokenService (JWT), routes
       users/               UserRepository
-      events/              schemas (Zod), EventRepository (SQL), EventService, routes
+      events/              Zod schemas, EventRepository (SQL), EventService, routes
       bookings/            BookingRepository, BookingService (transactions), routes
-  tests/                   integration tests (one file per behaviour) + fixtures
+  tests/                   integration tests, one file per behaviour, plus fixtures
 frontend/
   src/
     api/                   fetch client (token, ApiError), one function per endpoint, types
     auth/                  AuthContext, route guards
     components/            TicketCard, BookingDialog, Dialog, ConfirmDialog, Layout, UI primitives
-    pages/                 Login/Register, Events (search + book), My bookings, Admin
-    lib/                   availability rule, formatting, data-loading hook
+    pages/                 sign-in and register, Events (search and book), My bookings, Manage events
+    lib/                   availability rule, formatting, useLoader
 docs/                      TEST_REPORT.md, screenshots
-scripts/                   test-report.mjs, screenshots.py
-prompts/                   AI chat history exports
+scripts/                   test-report.mjs
+prompts/                   AI chat history
 ```
 
-Each backend layer has one job. Routes translate HTTP to and from service calls, services hold the business rules, and repositories hold all the SQL. Dependencies are passed in through constructors, so tests run the same `createApp()` the server uses.
+Routes translate HTTP requests into service calls, services hold the business rules, and repositories hold the SQL. Everything is passed in through constructors in `createApp()`, so the tests use the same app the server runs.
 
 ## Screenshots
 
-Captured from the running app with `scripts/screenshots.py` (Playwright).
+These are manual captures of the app running locally.
 
-| | |
+| Sign in | Register |
 |---|---|
-| ![Sign in](docs/screenshots/01-login.png) Sign in | ![Register](docs/screenshots/02-register.png) Register |
-| ![Events](docs/screenshots/03-events.png) Upcoming events (sold-out event disabled) | ![Search](docs/screenshots/04-search.png) Search by venue |
-| ![Book](docs/screenshots/05-book-dialog.png) Choosing tickets | ![Validation](docs/screenshots/06-book-validation.png) Asking for more than are left |
-| ![My bookings](docs/screenshots/07-my-bookings.png) My bookings, one cancelled | ![Cancel](docs/screenshots/08-cancel-confirm.png) Confirming a cancellation |
-| ![Admin](docs/screenshots/09-admin.png) Manage events | ![Duplicate code](docs/screenshots/10-admin-duplicate-code.png) Duplicate event code rejected |
-| ![Add seats](docs/screenshots/11-admin-add-seats.png) Adding seats | ![Mobile](docs/screenshots/12-mobile-events.png) Mobile |
+| <img src="docs/screenshots/sign-in.png" alt="Sign-in form" width="320"> | <img src="docs/screenshots/register.png" alt="Registration form" width="320"> |
 
-## Test report
+**Booking two tickets.** The dialog shows the per-ticket price and the running total.
 
-[docs/TEST_REPORT.md](docs/TEST_REPORT.md) is generated from a real run by `node scripts/test-report.mjs`. At the last run, all 124 tests passed (103 backend, 21 frontend), with backend statement coverage of 95.9%.
+![Booking dialog with two tickets selected](docs/screenshots/booking-dialog.png)
 
-Development followed Red → Green → Refactor, and the commit history shows it: each backend behaviour has a `test(...): … (red)` commit with failing specs, followed by a `feat(...): … (green)` commit, and `refactor(...)` commits where useful. The red commit messages say why the tests failed, which was usually a 404 because the endpoint didn't exist yet. Tests added after the code, to pin behaviour down, are labelled as characterisation tests.
+**My bookings.** Each booking shows its booking total. Cancelled bookings get a stamp and no Cancel button.
 
-## My AI Usage
+![My bookings, including a cancelled booking](docs/screenshots/my-bookings.png)
 
-### Tools I used
+**Manage events (admin).** A table on desktop, and cards on screens narrower than 640 px.
 
-- **ChatGPT (OpenAI):** initial planning, including estimating the timeline and outlining the TDD workflow before I started building.
-- **Claude (Anthropic), Claude Opus 5.5 in the Claude app:** implementation. Claude worked in a sandboxed Linux workspace where it could run commands, so it created the repository, wrote code, ran the tests and the app, and made the commits.
+![Manage events table on desktop](docs/screenshots/admin-desktop.png)
 
-### How I used them
+<img src="docs/screenshots/admin-mobile.png" alt="Manage events as cards at 393 px wide" width="320">
 
-<!-- TODO (Manish): adjust or expand this section so it describes exactly how you directed the work. -->
+## Commit history
 
-I gave Claude the original assessment brief as the source of truth, chose the stack (TypeScript, Express, PostgreSQL, React, Tailwind), and asked it to work in small test-first increments with the red and green steps committed separately. In that session, Claude:
+Each backend behaviour has a `test(...): … (red)` commit with failing tests, followed by a `feat(...): … (green)` commit that makes them pass, plus `refactor(...)` commits where useful. The red commit messages say why the tests failed, usually a 404 because the endpoint didn't exist yet. Tests written after the code to pin down existing behaviour are labelled as characterisation tests.
 
-- Set up the repository, the backend project and a PostgreSQL-backed integration test harness.
-- For each backend behaviour (register, login, create/list/search/update/delete events, booking, my bookings, cancellation, add-seats), wrote the failing tests first, ran them to confirm they failed for the expected reason, committed them, then wrote the implementation and committed it once the tests passed.
-- Designed the concurrency handling (row locks, transactions, constraints) and checked that the concurrency test catches a real race by temporarily removing the lock and watching it fail.
-- Built the React frontend, with test-first specs for the availability rule, API client, booking dialog and session expiry, then reviewed real screenshots and fixed the layout problems they showed.
-- Wrote the test-report and screenshot scripts, captured the screenshots, and drafted this README.
+## My AI usage
 
-Every commit Claude helped with has the trailer `Co-authored-by: Claude <AI@users.noreply.github.com>`.
+### Tools
 
-<!-- TODO (Manish): add anything you did yourself: code you reviewed or changed by hand, decisions you made, bugs you caught, and where you used ChatGPT's plan. -->
+- **ChatGPT (OpenAI):** initial planning, including a timeline estimate and an outline of the TDD workflow.
+- **Claude (Anthropic), Claude Opus 5.5 in the Claude app:** implementation. Claude worked in a sandboxed Linux workspace where it could run commands. It created the repository, wrote the code and tests, ran them and the app, and made the commits.
+
+### How I worked with them
+
+I chose the stack (TypeScript, Express, PostgreSQL, React, Tailwind) and asked Claude to work in small test-first steps, committing each failing test before the code that made it pass. I specified the cases I wanted tested: concurrent requests for the last seat, duplicate cancellation, past events, duplicate event codes, invalid ticket counts, failed bookings leaving seats unchanged, and booking totals staying the same after a price change.
+
+In that session, Claude:
+
+- Set up the backend and a test harness that runs against a real PostgreSQL database.
+- For each backend behaviour (auth, events, search, booking, My bookings, cancellation, add-seats), wrote the failing tests first, confirmed they failed for the expected reason, and then wrote the implementation.
+- Designed the row locking, and checked the race test by removing `FOR UPDATE` and confirming the test then failed.
+- Built the React frontend, writing tests first for the availability rule, API client, booking dialog and session expiry, and fixed layout problems it found in screenshots.
+- Wrote `scripts/test-report.mjs` and drafted this README.
+- Later, as I tested on my Mac, fixed the Manage events layout on phones and changed the booking wording from "Paid" to "Booking total".
+
+Every commit Claude helped with ends with the trailer `Co-authored-by: Claude <AI@users.noreply.github.com>`.
+
+### What I checked myself
+
+<!-- TODO (Manish): describe, in your own words, what you ran and verified on your Mac. For example: the local setup you used, adding five seats to Stand-up Night at 393 px, the two network requests you traced (POST add-seats with {"seats":5}, then GET events), the tests you ran, and any code you read or changed. -->
 
 ### Reflection
 
-<!-- TODO (Manish): write your own reflection on how AI affected your workflow, what worked, what you double-checked, and what you would do differently. -->
+<!-- TODO (Manish): your own reflection on how AI affected your workflow. -->
 
 ### Chat history
 
-The complete, unedited AI chat history for this assessment is in [`prompts/`](prompts/).
+The exported chats and share links are listed in [prompts/README.md](prompts/README.md).

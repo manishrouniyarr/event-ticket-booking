@@ -1,6 +1,6 @@
 # AI chat history
 
-This folder holds the original, unedited history of every AI session used for this assessment,
+This folder is for the original, unedited history of every AI session used for this assessment,
 exactly as each tool exported it (or a public share link).
 
 <!-- TODO (Manish): add these files before submitting, then delete this comment. -->
