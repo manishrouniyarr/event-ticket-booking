@@ -17,7 +17,7 @@ const event: EventItem = {
   seatsAvailable: 3,
 };
 
-const setup = (book = vi.fn().mockResolvedValue({ id: 1 })) => {
+const setup = (book = vi.fn().mockResolvedValue({ id: 1, tickets: 2, totalPrice: 1500 })) => {
   const onBooked = vi.fn();
   render(
     <MemoryRouter>
@@ -60,6 +60,7 @@ describe('BookingDialog', () => {
     expect(book).toHaveBeenCalledWith(7, 2);
     expect(onBooked).toHaveBeenCalled();
     expect(await screen.findByText(/you're booked/i)).toBeInTheDocument();
+    expect(screen.getByText(/Booking total ₹1,500\./)).toBeInTheDocument();
   });
 
   it("shows the server's message when booking fails", async () => {

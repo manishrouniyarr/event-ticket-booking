@@ -46,6 +46,7 @@ describe('MyBookingsPage', () => {
 
     const upcoming = await screen.findByRole('article', { name: 'Upcoming' });
     expect(within(upcoming).getByRole('button', { name: 'Cancel booking' })).toBeEnabled();
+    expect(within(upcoming).getByText('Booking total ₹1,000')).toBeInTheDocument();
     expect(
       within(screen.getByRole('article', { name: 'Already cancelled' })).queryByRole('button'),
     ).toBeNull();
