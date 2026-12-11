@@ -120,7 +120,9 @@ Both live in `BookingService` (`backend/src/modules/bookings/booking.service.ts`
 5. `insert()` stores the booking. `total_price` is calculated in SQL as `ticket_price * tickets`, using exact `NUMERIC` from the locked row.
 6. Commit, which releases the lock.
 
-**Why the lock.** Without it, two requests for the last seat can both read "1 seat left" before either writes, and both succeed. `FOR UPDATE` makes the second request wait at step 2 until the first commits. It then reads 0 seats and gets a 409. The `CHECK (seats_available >= 0)` constraint is a backstop: without the lock the database would still refuse to go negative, but the losing requests would fail with 500s instead of a clear 409. The test `sells the last seat exactly once when many users race for it` (`backend/tests/bookings.book.test.ts`) sends 10 simultaneous requests for a one-seat event and expects one 201 and nine 409s. It fails if `FOR UPDATE` is removed.
+**Why the lock matters.** Without `FOR UPDATE`, two requests for the last seat can both read “1 seat left” and pass the availability check before either updates the row. With the lock, the second request waits until the first commits, then reads zero seats and gets a 409. The `CHECK (seats_available >= 0)` constraint is a backstop. Without the lock, PostgreSQL still rejects an update that would make the seat count negative, but the losing request returns a 500.
+
+The test `sells the last seat exactly once when many users race for it` (`backend/tests/bookings.book.test.ts`) sends 10 simultaneous requests for a one-seat event and expects one 201 and nine 409s. It fails if `FOR UPDATE` is removed.
 
 Every rejection happens before step 4. The failure tests check that seats and the bookings table are unchanged afterwards, and `keeps the original total on the booking after the admin changes the price` checks that the stored total doesn't change when an admin edits the price later.
 
@@ -217,33 +219,26 @@ These are manual captures of the app running locally.
 
 | Sign in | Register |
 |---|---|
-| <img src="docs/screenshots/sign-in.png" alt="Sign-in form" width="320"> | <img src="docs/screenshots/register.png" alt="Registration form" width="320"> |
+| <img src="docs/screenshots/sign-in.png" alt="Sign-in form" width="480"> | <img src="docs/screenshots/register.png" alt="Registration form" width="480"> |
 
 **Booking two tickets.** The dialog shows the per-ticket price and the running total.
 
 ![Booking dialog with two tickets selected](docs/screenshots/booking-dialog.png)
 
-**My bookings.** Each booking shows its booking total. Cancelled bookings get a stamp and no Cancel button.
-
-![My bookings, including a cancelled booking](docs/screenshots/my-bookings.png)
-
-**Manage events (admin).** A table on desktop, and cards on screens narrower than 640 px.
+**Manage events (admin).** The table view on desktop. On screens narrower than 640 px the same events are shown as cards.
 
 ![Manage events table on desktop](docs/screenshots/admin-desktop.png)
-
-<img src="docs/screenshots/admin-mobile.png" alt="Manage events as cards at 393 px wide" width="320">
 
 ## Commit history
 
 Each backend behaviour has a `test(...): … (red)` commit with failing tests, followed by a `feat(...): … (green)` commit that makes them pass, plus `refactor(...)` commits where useful. The red commit messages say why the tests failed, usually a 404 because the endpoint didn't exist yet. Tests written after the code to pin down existing behaviour are labelled as characterisation tests.
 
-## My AI usage
+## My AI Usage
 
 ### Tools
 
-- **ChatGPT (OpenAI):** initial planning, including a timeline estimate and an outline of the TDD workflow.
-- **Claude (Anthropic), Claude Opus 5.5 in the Claude app:** implementation. Claude worked in a sandboxed Linux workspace where it could run commands. It created the repository, wrote the code and tests, ran them and the app, and made the commits.
-
+- **ChatGPT (OpenAI)** helped me estimate the timeline, plan the TDD workflow, troubleshoot local setup on my Mac, and review the README.
+- **Claude (Anthropic, Claude Opus 5.5)** created the repository and wrote the initial backend, React frontend, and tests. It ran the app and test suites in its Linux workspace, made the Git commits, and later prepared patches for the mobile admin layout and booking wording. I applied the patches and verified the changes on my Mac.
 ### How I worked with them
 
 I chose the stack (TypeScript, Express, PostgreSQL, React, Tailwind) and asked Claude to work in small test-first steps, committing each failing test before the code that made it pass. I specified the cases I wanted tested: concurrent requests for the last seat, duplicate cancellation, past events, duplicate event codes, invalid ticket counts, failed bookings leaving seats unchanged, and booking totals staying the same after a price change.
@@ -261,12 +256,23 @@ Every commit Claude helped with ends with the trailer `Co-authored-by: Claude <A
 
 ### What I checked myself
 
-<!-- TODO (Manish): describe, in your own words, what you ran and verified on your Mac. For example: the local setup you used, adding five seats to Stand-up Night at 393 px, the two network requests you traced (POST add-seats with {"seats":5}, then GET events), the tests you ran, and any code you read or changed. -->
+I ran Stubs locally on my Mac and tested it as both a customer and an admin. As a customer, I selected two ₹599 tickets and checked that the confirmation showed “Booking total ₹1,198.”
+
+I also booked one ticket for Hamlet and saw availability drop from four seats to three. After cancelling it from My Bookings, I checked that the card showed “Cancelled” and “Seats released” and that the Cancel button was gone. I went back to Events and confirmed that Hamlet was back to four seats.
+
+As an admin, I noticed that the Manage Events table cut off the price and action buttons at 393 px. After applying Claude’s mobile layout patch, I tested the new cards by adding five seats to Stand-up Night, which was sold out. In Chrome DevTools, I saw the `add-seats` POST return 200, followed by a GET for the updated event list. The card then showed five seats left.
 
 ### Reflection
 
-<!-- TODO (Manish): your own reflection on how AI affected your workflow. -->
+I used ChatGPT to plan the work and identify cases worth testing, such as two people trying to book the last seat and someone trying to cancel a booking twice. I gave Claude those cases and asked it to keep the failing tests and the changes that made them pass in separate commits. Claude wrote the initial backend, tests, and React screens. I ran the app on my Mac, checked the flows against the brief, and verified the mobile fix.
+
+The Add seats flow was the one I understood best after testing it myself. I followed both requests in DevTools, then found `api.addSeats` and `reload()` in the code. The POST returns the updated event used in the success banner. The follow-up GET refreshes the list that the cards display. Seeing both requests made it easier to explain where the new seat count came from.
+
+Next time, I’d run each milestone locally before moving on and check mobile alongside desktop. I found the clipped admin controls as soon as I tried using the page at phone width.
 
 ### Chat history
 
-The exported chats and share links are listed in [prompts/README.md](prompts/README.md).
+- [ChatGPT — planning, local troubleshooting, testing, and README review](https://chatgpt.com/share/6b1c3b11-85cc-83ea-8f0c-9f7ade1ff551)
+- [Claude — implementation, tests, and project updates](https://claude.ai/share/09e3c8ab-83a6-4e03-8074-4c7617c03714)
+
+Both links are also listed in [prompts/README.md](prompts/README.md).
