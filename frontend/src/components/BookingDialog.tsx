@@ -47,7 +47,7 @@ export function BookingDialog({ event, book, onBooked, onClose }: BookingDialogP
       <Dialog title="You're booked" onClose={onClose}>
         <p className="text-muted">
           {ticketsLabel(booked.tickets)} for <strong className="text-ink">{event.name}</strong> on{' '}
-          {formatDateTime(event.startsAt)}. Total paid {formatPrice(booked.totalPrice)}.
+          {formatDateTime(event.startsAt)}. Booking total {formatPrice(booked.totalPrice)}.
         </p>
         <div className="mt-6 flex justify-end gap-3">
           <Button variant="secondary" onClick={onClose}>

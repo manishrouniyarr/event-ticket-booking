@@ -41,7 +41,7 @@ export function MyBookingsPage() {
                 <>
                   <div className="sm:text-center">
                     <p className="text-xl font-bold">{ticketsLabel(b.tickets)}</p>
-                    <p className="text-sm text-muted">Paid {formatPrice(b.totalPrice)}</p>
+                    <p className="text-sm text-muted">Booking total {formatPrice(b.totalPrice)}</p>
                   </div>
                   {b.cancellable ? (
                     <Button
