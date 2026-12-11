@@ -6,7 +6,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Dialog } from '../components/Dialog';
 import { CategoryTag } from '../components/TicketCard';
 import { Alert, Button, Loading, PageHeading, SelectField, TextField } from '../components/ui';
-import { formatDateTime, formatPrice, toLocalInput } from '../lib/format';
+import { formatDateTime, formatPrice, seatsLabel, toLocalInput } from '../lib/format';
 import { useLoader } from '../lib/useLoader';
 
 type Modal =
@@ -39,7 +39,38 @@ export function AdminPage() {
       {loading && !events && <Loading label="Loading events" />}
 
       {events && (
-        <div className="overflow-x-auto rounded-2xl bg-paper">
+        <ul className="space-y-3 sm:hidden" aria-label="Upcoming events">
+          {events.length === 0 && (
+            <li className="rounded-2xl bg-paper px-5 py-10 text-center text-muted">
+              No upcoming events. Create one to put it on sale.
+            </li>
+          )}
+          {events.map((e) => (
+            <li key={e.id} className="rounded-2xl bg-paper p-4">
+              <p className="font-semibold">{e.name}</p>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted">
+                <span>#{e.code}</span>
+                <CategoryTag category={e.category} />
+              </p>
+              <p className="mt-2 text-sm text-ink-soft">{formatDateTime(e.startsAt)}</p>
+              <p className="mt-1 text-sm">
+                <span className="font-semibold">{formatPrice(e.ticketPrice)}</span>
+                <span
+                  className={`ml-3 ${e.seatsAvailable === 0 ? 'font-semibold text-danger' : 'text-muted'}`}
+                >
+                  {e.seatsAvailable === 0 ? 'Sold out' : seatsLabel(e.seatsAvailable)}
+                </span>
+              </p>
+              <div className="-mx-2 mt-2 flex flex-wrap gap-1">
+                <EventActions event={e} onPick={setModal} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {events && (
+        <div className="hidden overflow-x-auto rounded-2xl bg-paper sm:block">
           <table className="w-full min-w-[720px] text-left text-sm">
             <caption className="sr-only">Upcoming events</caption>
             <thead className="border-b border-line text-muted">
@@ -78,37 +109,16 @@ export function AdminPage() {
                       <CategoryTag category={e.category} />
                     </p>
                   </td>
-                  <td className="px-5 py-4 text-ink-soft">{formatDateTime(e.startsAt)}</td>
+                  <td className="whitespace-nowrap px-5 py-4 text-ink-soft">{formatDateTime(e.startsAt)}</td>
                   <td className="px-5 py-4 text-right">{formatPrice(e.ticketPrice)}</td>
                   <td
                     className={`px-5 py-4 text-right font-semibold ${e.seatsAvailable === 0 ? 'text-danger' : ''}`}
                   >
-                    {e.seatsAvailable}
+                    {e.seatsAvailable.toLocaleString('en-IN')}
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex justify-end gap-1">
-                      <Button
-                        variant="quiet"
-                        onClick={() => setModal({ kind: 'edit', event: e })}
-                        aria-label={`Edit ${e.name}`}
-                      >
-                        Edit
-                      </Button>
-                      <Button
-                        variant="quiet"
-                        onClick={() => setModal({ kind: 'seats', event: e })}
-                        aria-label={`Add seats to ${e.name}`}
-                      >
-                        Add seats
-                      </Button>
-                      <Button
-                        variant="quiet"
-                        className="text-danger hover:bg-danger-soft"
-                        onClick={() => setModal({ kind: 'delete', event: e })}
-                        aria-label={`Delete ${e.name}`}
-                      >
-                        Delete
-                      </Button>
+                      <EventActions event={e} onPick={setModal} />
                     </div>
                   </td>
                 </tr>
@@ -146,6 +156,36 @@ export function AdminPage() {
           onClose={close}
         />
       )}
+    </>
+  );
+}
+
+/** Edit / Add seats / Delete, shared by the phone cards and the desktop table. */
+function EventActions({ event, onPick }: { event: EventItem; onPick: (modal: Modal) => void }) {
+  return (
+    <>
+      <Button
+        variant="quiet"
+        onClick={() => onPick({ kind: 'edit', event })}
+        aria-label={`Edit ${event.name}`}
+      >
+        Edit
+      </Button>
+      <Button
+        variant="quiet"
+        onClick={() => onPick({ kind: 'seats', event })}
+        aria-label={`Add seats to ${event.name}`}
+      >
+        Add seats
+      </Button>
+      <Button
+        variant="quiet"
+        className="text-danger hover:bg-danger-soft"
+        onClick={() => onPick({ kind: 'delete', event })}
+        aria-label={`Delete ${event.name}`}
+      >
+        Delete
+      </Button>
     </>
   );
 }
