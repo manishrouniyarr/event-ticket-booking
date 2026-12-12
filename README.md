@@ -5,6 +5,10 @@ Stubs is my submission for Incubyte's Event Ticket Booking TDD kata. Users regis
 - **Backend:** Express 5 and TypeScript, PostgreSQL through `pg` with hand-written SQL, JWT auth, Zod validation, Vitest and Supertest.
 - **Frontend:** React 19 and TypeScript, Tailwind CSS 4, React Router, Vite, Vitest and Testing Library.
 
+**Live demo:** https://event-ticket-booking-theta-lake.vercel.app
+
+The demo runs on free tiers. The API (Render) sleeps after 15 idle minutes, so the first request can take about a minute. The free Render database expires 30 days after it was created (around 11 January 2027), after which the demo stops working. Running it locally, as described below, always works.
+
 ![Upcoming events, signed in as a regular user](docs/screenshots/events.png)
 
 ## Requirements
@@ -104,6 +108,11 @@ npm run build
 ```
 
 This writes static files to `frontend/dist`. If the frontend is served from a different origin than the API, build it with `VITE_API_URL` set to the API's URL, and set `CORS_ORIGIN` on the API to the frontend's URL.
+
+## Deployment
+
+- **Frontend:** Vercel, with Root Directory `frontend` and `VITE_API_URL` set to the API's URL. `frontend/vercel.json` rewrites every path to `index.html`, so routes like `/bookings` load on refresh.
+- **API and database:** Render web service (Root Directory `backend`, build `npm ci && npm run build`, start `npm start`) with a Render PostgreSQL database. Environment: `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` (the Vercel URL) and `NODE_VERSION=24`. Migrations run when the server starts; the demo data was added with `npm run seed`.
 
 ## How booking and cancellation work
 
@@ -239,6 +248,7 @@ Each backend behaviour has a `test(...): … (red)` commit with failing tests, f
 
 - **ChatGPT (OpenAI)** helped me estimate the timeline, plan the TDD workflow, troubleshoot local setup on my Mac, and review the README.
 - **Claude (Anthropic, Claude Opus 5.5)** created the repository and wrote the initial backend, React frontend, and tests. It ran the app and test suites in its Linux workspace, made the Git commits, and later prepared patches for the mobile admin layout and booking wording. I applied the patches and verified the changes on my Mac.
+
 ### How I worked with them
 
 I chose the stack (TypeScript, Express, PostgreSQL, React, Tailwind) and asked Claude to work in small test-first steps, committing each failing test before the code that made it pass. I specified the cases I wanted tested: concurrent requests for the last seat, duplicate cancellation, past events, duplicate event codes, invalid ticket counts, failed bookings leaving seats unchanged, and booking totals staying the same after a price change.
@@ -251,6 +261,8 @@ In that session, Claude:
 - Built the React frontend, writing tests first for the availability rule, API client, booking dialog and session expiry, and fixed layout problems it found in screenshots.
 - Wrote `scripts/test-report.mjs` and drafted this README.
 - Later, as I tested on my Mac, fixed the Manage events layout on phones and changed the booking wording from "Paid" to "Booking total".
+- When the backend tests failed on my Mac with `role "postgres" does not exist`, found that the global test setup didn't load `backend/.env`. The fix was a one-line `dotenv` import in `backend/vitest.config.ts`.
+- Gave me step-by-step instructions for deploying to Render and Vercel, including `frontend/vercel.json`. I created the services, set the environment variables, seeded the live database and tested the live site myself.
 
 Every commit Claude helped with ends with the trailer `Co-authored-by: Claude <AI@users.noreply.github.com>`.
 
