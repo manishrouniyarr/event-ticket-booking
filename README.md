@@ -111,8 +111,10 @@ This writes static files to `frontend/dist`. If the frontend is served from a di
 
 ## Deployment
 
-- **Frontend:** Vercel, with Root Directory `frontend` and `VITE_API_URL` set to the API's URL. `frontend/vercel.json` rewrites every path to `index.html`, so routes like `/bookings` load on refresh.
-- **API and database:** Render web service (Root Directory `backend`, build `npm ci && npm run build`, start `npm start`) with a Render PostgreSQL database. Environment: `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` (the Vercel URL) and `NODE_VERSION=24`. Migrations run when the server starts; the demo data was added with `npm run seed`.
+- **Frontend:** Vercel, with Root Directory `frontend` and no `VITE_API_URL`. `frontend/vercel.json` has two rewrites. `/api/*` is proxied to the Render API, and every other path goes to `index.html`, so routes like `/bookings` load on refresh.
+- **How the frontend reaches the API:** the browser calls `/api/...` on the Vercel domain, and Vercel forwards the request to Render. Because the browser only talks to one origin, no CORS setup is needed. This is the same arrangement as local development, where Vite forwards `/api` to port 4000.
+- **API and database:** Render web service (Root Directory `backend`, build `npm ci && npm run build`, start `npm start`) with a Render PostgreSQL database. Environment: `DATABASE_URL` (the database's internal URL), `JWT_SECRET` and `NODE_VERSION=24`. Migrations run when the server starts; the demo data was added with `npm run seed`.
+- **Cold starts:** the free Render service sleeps after 15 idle minutes, so the first request after a pause can take up to a minute while Vercel waits for Render to wake.
 
 ## How booking and cancellation work
 
@@ -262,7 +264,7 @@ In that session, Claude:
 - Wrote `scripts/test-report.mjs` and drafted this README.
 - Later, as I tested on my Mac, fixed the Manage events layout on phones and changed the booking wording from "Paid" to "Booking total".
 - When the backend tests failed on my Mac with `role "postgres" does not exist`, found that the global test setup didn't load `backend/.env`. The fix was a one-line `dotenv` import in `backend/vitest.config.ts`.
-- Gave me step-by-step instructions for deploying to Render and Vercel, including `frontend/vercel.json`. I created the services, set the environment variables, seeded the live database and tested the live site myself.
+- Gave me step-by-step instructions for deploying to Render and Vercel, including a `frontend/vercel.json` rewrite for client-side routes, which I extended with an `/api` proxy rule to Render. I created the services, set the environment variables, seeded the live database and tested the live site myself.
 
 Every commit Claude helped with ends with the trailer `Co-authored-by: Claude <AI@users.noreply.github.com>`.
 
